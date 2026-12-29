@@ -88,7 +88,7 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 .m.off{opacity:.55}
 .s{display:flex;height:44px}.s+.s{border-top:1px solid var(--rule)}
 .s button{flex:1;display:flex;gap:8px;align-items:center;background:none;border:0;padding:0 8px;text-align:left;cursor:pointer;height:100%}
-.s button:disabled{cursor:default}.s button:not(:disabled):hover{background:#ffffff24}
+.s button:disabled{cursor:default}@media(hover:hover){.s button:not(:disabled):hover{background:#ffffff24}}
 .s i{font-style:normal;font-size:13px;color:var(--soft);min-width:20px;text-align:right}.pm .s i{min-width:26px;text-align:left}
 .s em{font-style:normal;font-size:14px;align-self:center;padding-right:12px}
 .s span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -101,6 +101,12 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 .champ svg{flex:none}.champ b{font-size:23px;line-height:1.1;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .champ small{font-size:13px;display:block}
 .champ.on{background:#d41c54}
+#poster{width:100vw;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0c124c;color:#fff}
+#poster[open]{display:flex;flex-direction:column}#poster::backdrop{background:#0c124c}
+.ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px}.ph h2{font-size:26px;flex:1 1 180px}
+#pnote{margin:0;padding:0 16px 10px;color:#d5dbff;font-size:15px}#pnote:empty{display:none}
+#pwrap{flex:1;min-height:0;overflow:auto;display:flex;padding:0 16px 16px}
+#pimg{display:block;margin:auto;max-width:100%;max-height:100%;border-radius:10px}#pwrap.big #pimg{max-width:none;max-height:none;flex:none}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#12174a;color:#fff;border:1px solid #ffffff66;border-radius:10px;padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 32px);z-index:9;min-height:52px}
 .ro .edit{display:none}
 @media(prefers-reduced-motion:no-preference){.champ.on{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.85)}}}
@@ -118,6 +124,7 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 <svg id="gems" viewBox="0 0 220 90" aria-hidden="true"></svg>
 <h1><input id="name" aria-label="Tournament name" placeholder="Name your tournament" maxlength="80" autocomplete="off"></h1>
 <select id="pick" aria-label="Open a tournament"></select>
+<button class="btn go" id="vis">Visual bracket</button>
 <button class="btn edit" id="new">New</button>
 <button class="btn edit" id="undo" disabled>Undo</button>
 <button class="btn" id="copy">Copy as text</button>
@@ -150,6 +157,7 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 <div id="swiss" hidden></div>
 <div id="scroll" tabindex="-1"><div id="sizer"><div id="board"></div></div></div>
 </section></main>
+<dialog id="poster" aria-labelledby="ptitle"><div class="ph"><h2 id="ptitle">Visual bracket</h2><button class="btn" id="pzoom">Zoom in</button><button class="btn" id="psave" hidden>Save image</button><button class="btn go edit" id="pstart">Start this bracket</button><button class="btn" id="pclose">Close</button></div><p id="pnote"></p><div id="pwrap"><img id="pimg" alt=""></div></dialog>
 <div id="toast" role="status" hidden><span></span><button class="btn" hidden>Undo</button></div>
 <script>
 /*ENGINE*/
@@ -470,7 +478,7 @@ function render(force){
   $('sum').textContent=c?`Players (${c})`:'Players';$('fill').hidden=c>0;$('shuffle').disabled=c<2;$('shuffle').hidden=sw;
   $('hint').textContent=c<2?(sw?'Add at least two players.':'The bracket draws itself as you type.'):dup?`“${dup}” is listed more than once.`:by?`${by===1?'The top player skips':`The top ${by} players skip`} round 1, because ${c} doesn’t fill a bracket of ${c+by}.`:'';
   $('hint').hidden=!$('hint').textContent;
-  $('clear').disabled=!rc;$('undo').disabled=!hist[cur]?.length;$('copy').disabled=$('png').disabled=sw?!d.rounds.length:g;
+  $('clear').disabled=!rc;$('undo').disabled=!hist[cur]?.length;$('vis').disabled=d.names.length<2;$('copy').disabled=$('png').disabled=sw?!d.rounds.length:g;
   document.body.classList.toggle('ro',ro);
   const rd=g?[]:B.ms.filter(m=>S.v[m.id].ready);
   $('next').innerHTML=g?`<b>${ro?'No players yet.':'Add two or more names to start.'}</b>`:rd.length?`<b>Ready to play</b>`+rd.slice(0,4).map(m=>`<button class="btn" data-go="${m.id}">${S.v[m.id].p.map(p=>esc(K.names[p])).join(' v ')}</button>`).join('')+(rd.length>4?`<b>and ${rd.length-4} more</b>`:''):S.champ!=null?`<b>All done. ${esc(K.names[S.champ])} won.</b>`:'';
@@ -486,14 +494,51 @@ function hide(){$('toast').hidden=true}
 /* ---------- sharing ---------- */
 // Encoded in one step, because canvas.toBlob sometimes never answers.
 const pngBlob=c=>new Blob([Uint8Array.from(atob(c.toDataURL('image/png').split(',')[1]),x=>x.charCodeAt(0))],{type:'image/png'});
+// The bracket to picture. Before a cut starts, it is drawn from the standings so far.
+function now(){const d=D();if(!isSw(d)||d.seeds)return{B,S,K:bk(d),seeds:null};
+  const act=standings(d).filter(p=>!d.drops[p.i]).map(p=>p.i),seeds=act.slice(0,effCut(d)||act.length);if(seeds.length<2)return null;
+  const K=bk({...d,seeds}),b=build(seeds.length,K.fmt,K.third);return{B:b,S:resolve(b,{}),K,seeds}}
+// Two-sided poster: both halves of the draw meet at the final in the middle.
+async function posterPng(M){
+  await document.fonts?.ready;const{B,S,K}=M,d=D(),W0=196,H0=64,G=34,P=86,E=36,by=Object.fromEntries(B.ms.map(m=>[m.id,m])),fin=by[B.final],pos={},cols=B.R-1,side=cols*(W0+G),w=2*E+2*side+W0+40,top=118;
+  let fy=0;const root=[0,0],mir=x=>w-x-W0;
+  fin.refs.forEach((f,h)=>{let leaf=0;const go=id=>{const m=by[id],k=m.refs.filter(q=>q.win).map(q=>go(q.win)),y=k.length?k.reduce((a,c)=>a+c)/k.length:leaf++*P,x=E+(m.r-1)*(W0+G);pos[id]={x:h?mir(x):x,y,h};return y};if(f.win)root[h]=go(f.win)});
+  // Both semifinals line up with the final; then everything moves down to clear the title.
+  const third=by['T1-0'];for(const id in pos)pos[id].y-=root[pos[id].h];
+  fy=top-Math.min(-128,...Object.values(pos).map(p=>p.y));for(const id in pos)pos[id].y+=fy;
+  pos[fin.id]={x:w/2-W0/2,y:fy};if(third)pos['T1-0']={x:w/2-W0/2,y:fy+H0+66};
+  const h=Math.max(...Object.values(pos).map(p=>p.y+H0))+48;
+  const k=Math.min(2,Math.sqrt(15e6/(w*h))),c=document.createElement('canvas');c.width=w*k;c.height=h*k;const x=c.getContext('2d');x.scale(k,k);
+  const F='px Barlow, sans-serif',T='px Marcellus, Georgia, serif',txt=(s,X,Y,f,col,max,al='left')=>{x.font=f;x.fillStyle=col;x.textAlign=al;x.textBaseline='middle';if(max&&x.measureText(s).width>max){while(s&&x.measureText(s+'…').width>max)s=s.slice(0,-1);s+='…'}x.fillText(s,X,Y)};
+  const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#26349f');bg.addColorStop(1,'#0c124c');x.fillStyle=bg;x.fillRect(0,0,w,h);
+  const gem=(X,Y,a,b,col)=>{const poly=(p,f)=>{x.fillStyle=f;x.beginPath();p.forEach(q=>x.lineTo(...q));x.closePath();x.fill()},l=X-a/2,r=X+a/2,u=Y+b*.24,v=Y+b*.8,m=X-a*.12,n=X+a*.24;poly([[X,Y],[r,u],[r,v],[X,Y+b],[l,v],[l,u]],col);poly([[X,Y],[m,u+b*.06],[m,v+b*.02],[X,Y+b],[l,v],[l,u]],'#ffffff70');poly([[n,u+b*.06],[r,u],[r,v],[X,Y+b],[n,v+b*.02]],'#0a0f4d55')};
+  gem(E+13,30,20,50,'#ff5c86');gem(E+40,20,28,68,'#39b8ea');gem(E+67,32,20,48,'#ffd84a');txt(d.name||'Tournament bracket',E+96,56,'36'+T,'#fff',w-2*E-100);
+  x.lineWidth=2.5;const line=(id,p)=>{x.strokeStyle=S.v[id].w!=null?'#ff5c86':'#8b98e6';x.beginPath();p.forEach(q=>x.lineTo(...q));x.stroke()};
+  for(const m of B.ms)if(m.side==='W')m.refs.forEach((f,i)=>{if(!f.win)return;const a=pos[f.win],b=pos[m.id],h=a.h,x1=h?a.x:a.x+W0,y1=a.y+H0/2,x2=h?b.x+W0:b.x,y2=b.y+H0/2,mx=(x1+x2)/2;line(f.win,[[x1,y1],[mx,y1],[mx,y2],[x2,y2]])});
+  for(const m of B.ms){const p=pos[m.id],v=S.v[m.id],g=x.createLinearGradient(0,p.y,0,p.y+H0);g.addColorStop(0,'#2f41c0');g.addColorStop(1,'#1a2384');x.save();x.beginPath();x.roundRect(p.x,p.y,W0,H0,8);x.fillStyle=g;x.fill();x.clip();if(v.w!=null){x.fillStyle='#5a78ff';x.fillRect(p.x,p.y+v.w*H0/2,W0,H0/2)}x.fillStyle='#7f8ee0';x.fillRect(p.x,p.y+H0/2-.5,W0,1);x.restore();
+    x.strokeStyle='#dfe4ff';x.lineWidth=1.5;x.beginPath();x.roundRect(p.x,p.y,W0,H0,8);x.stroke();
+    v.p.forEach((e,i)=>{if(e==null)return;const Y=p.y+H0/4+i*H0/2+1,won=v.w===i,lost=v.w===1-i;txt(String(e+1),p.x+25,Y,'500 12'+F,'#c3cbf7',0,'right');txt(K.names[e],p.x+33,Y,(won?600:500)+' 16'+F,lost?'#b4bdf0':'#fff',W0-(v.s[i]?76:42));if(v.s[i])txt(v.s[i],p.x+W0-10,Y,(won?600:500)+' 15'+F,'#fff',0,'right')})}
+  const on=S.champ!=null,cx=w/2;x.save();x.translate(cx-25,fy-134);x.scale(1.5,1.5);x.fillStyle=on?'#ffd84a':'#8b98e6';x.fill(new Path2D(CUP.match(/ d="([^"]+)"/)[1]),'evenodd');x.restore();
+  txt(on?K.names[S.champ]:'Champion',cx,fy-54,(on?28:22)+T,on?'#fff':'#c3cbf7',W0+36,'center');txt('Final',cx,fy-16,'500 14'+F,'#c3cbf7',0,'center');if(third)txt('Third place',cx,fy+H0+50,'500 14'+F,'#c3cbf7',0,'center');
+  return pngBlob(c)}
+let pic=null;
+async function showPoster(){const M=now();if(!M)return;const d=D(),b=M.K.fmt==='double'?await png(M):await posterPng(M);
+  if(pic)URL.revokeObjectURL(pic.url);pic={b,url:URL.createObjectURL(b),seeds:M.seeds};
+  $('pimg').src=pic.url;$('pimg').alt='Bracket for '+(d.name||'this tournament')+': '+M.K.names.join(', ');
+  $('pnote').textContent=!M.seeds?'':d.rounds.length?`Drawn from the standings so far, best ${M.seeds.length} players. Starting it ends the rounds.`:'Drawn in the order your players are listed.';
+  $('pstart').hidden=!M.seeds||ro;$('psave').hidden=!dl;if(!$('poster').open)$('poster').showModal();await $('pimg').decode();
+  // Too small to read when fitted, as on a phone: open zoomed in instead.
+  zoomPic(false);zoomPic($('pimg').clientWidth/($('pimg').naturalWidth/2)<.55)}
+function zoomPic(on){$('pwrap').classList.toggle('big',on);$('pzoom').textContent=on?'Fit to screen':'Zoom in';$('pimg').style.width=on?$('pimg').naturalWidth/2+'px':''}
+const fileName=()=>(D().name.replace(/[^\w -]+/g,'').trim()||'bracket')+'.png';
 function asText(){const d=D(),K=bk(d);if(isSw(d)&&!d.seeds)return swissText(d);const no=Object.fromEntries(B.ms.map(m=>[m.id,m.no])),out=[isSw(d)?swissText(d)+'\n\nTop '+d.seeds.length:d.name||'Tournament'];let last='';
   const rank={W:0,L:1,T:2,G:3};
   for(const m of [...B.ms].sort((a,b)=>rank[a.side]-rank[b.side]||a.r-b.r||a.i-b.i)){const x=S.v[m.id];if(x.off)continue;const h=roundName(B,m);if(h!==last){out.push('',h);last=h}
     const nm=x.p.map((p,i)=>p==null?label(m.refs[i],no):K.names[p]),sc=x.s[0]&&x.s[1]?` ${x.s[0]}–${x.s[1]} `:' v ';
     out.push(`${m.no}. ${nm[0]}${sc}${nm[1]}${x.w!=null?` (${nm[x.w]} won)`:''}`)}
   if(S.champ!=null)out.push('','Champion: '+K.names[S.champ]);return out.join('\n')}
-async function png(){
-  await document.fonts?.ready;if(isSw(D())&&view!=='cut')return swissPng();const d=D(),K=bk(d),T=70,w=LAY.w,h=LAY.h+T,k=Math.min(2,Math.sqrt(15e6/(w*h))),c=document.createElement('canvas');c.width=w*k;c.height=h*k;
+async function png(M){
+  await document.fonts?.ready;if(!M&&isSw(D())&&view!=='cut')return swissPng();const d=D(),{B,S,K}=M||now(),LAY=layout(B),T=70,w=LAY.w,h=LAY.h+T,k=Math.min(2,Math.sqrt(15e6/(w*h))),c=document.createElement('canvas');c.width=w*k;c.height=h*k;
   const x=c.getContext('2d'),F='Barlow, sans-serif',H='Marcellus, Georgia, serif',no=Object.fromEntries(B.ms.map(m=>[m.id,m.no]));x.scale(k,k);
   const txt=(s,X,Y,f,col,max,al='left')=>{x.font=f;x.fillStyle=col;x.textAlign=al;x.textBaseline='middle';if(max&&x.measureText(s).width>max){while(s&&x.measureText(s+'…').width>max)s=s.slice(0,-1);s+='…'}x.fillText(s,X,Y)};
   const box=(X,Y,W,Hh,col)=>{x.fillStyle=col;x.beginPath();x.roundRect(X,Y,W,Hh,6);x.fill()};
@@ -557,7 +602,12 @@ $('del').onclick=()=>{const id=cur,it=store[id];delete store[id];gone[id]=1;
   const n=Object.keys(store).sort((a,b)=>store[b].d.made-store[a].d.made)[0]||rid();store[n]||={d:blank(),base:null,dirty:false};open(n);
   toast('Tournament deleted',async()=>{await dead;delete gone[id];store[id]={d:it.d,base:null,dirty:true};open(id);save()})};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(asText());toast('Bracket copied as text')}catch{toast('Your browser blocked copying')}};
-$('png').onclick=async()=>{try{const data=await png();await dl.save({filename:(D().name.replace(/[^\w -]+/g,'').trim()||'bracket')+'.png',data})}catch(e){toast('The image wasn’t saved')}};
+$('png').onclick=async()=>{try{const data=await png();await dl.save({filename:fileName(),data})}catch(e){toast('The image wasn’t saved')}};
+$('vis').onclick=()=>showPoster().catch(()=>toast('The bracket couldn’t be drawn'));
+$('pclose').onclick=()=>$('poster').close();
+$('pzoom').onclick=()=>zoomPic(!$('pwrap').classList.contains('big'));
+$('psave').onclick=async()=>{try{await dl.save({filename:fileName(),data:pic.b})}catch{$('pnote').textContent='The image wasn’t saved.'}};
+$('pstart').onclick=()=>{const l=pic.seeds;$('poster').close();act('',d=>{d.seeds=l;d.results={};d.clock=0});view=null;render();$('scroll').scrollTo(0,0);toast('Bracket started. Tap a name to send it through.',undo)};
 $('zo').onclick=()=>setZoom(zoom/1.2);$('zi').onclick=()=>setZoom(zoom*1.2);
 $('zf').onclick=()=>{setZoom(Math.min(1,$('scroll').clientWidth/LAY.w));$('scroll').scrollTo(0,0)};
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.matches('input,textarea')){e.preventDefault();undo()}});
