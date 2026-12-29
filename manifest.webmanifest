@@ -1,11 +1,11 @@
 {
- "name": "FFTCG tournament bracket generator",
- "short_name": "FFTCG Events",
+ "name": "Crystal Finder",
+ "short_name": "Crystal Finder",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#141c6b",
- "theme_color": "#141c6b",
+ "background_color": "#0a0f3c",
+ "theme_color": "#0a0f3c",
  "icons": [
   {
    "src": "icon-192.png",
