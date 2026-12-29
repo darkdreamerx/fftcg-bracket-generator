@@ -74,6 +74,10 @@ th{font-size:14px;font-weight:600;color:var(--gs);text-align:right;padding:6px 6
 .nm{text-align:left;overflow-wrap:anywhere}td.nm{font-weight:600}
 tr.in td{background:var(--tint)}tr.out td:not(.edit){opacity:.55;text-decoration:line-through}
 td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:14px}
+#edb[aria-pressed=true]{background:#d41c54;border-color:#d41c54;color:#fff}
+#edn{margin:0 20px 8px;padding:10px 14px;border-radius:8px;background:var(--tint);font-weight:600}
+.re{color:var(--hot);font-weight:600}.pm .s em{padding:0;color:var(--soft)}.wait{grid-column:1/-1}
+.wait .btn[aria-pressed=true]{background:#4a68ec;color:#fff}.s.sel{background:#d41c54!important}.s.sel span,.s.sel i{color:#fff}
 #sizer{position:relative;overflow:hidden}
 #board{position:absolute;left:0;top:0;transform-origin:0 0}
 #board>svg{position:absolute;left:0;top:0;pointer-events:none}
@@ -153,7 +157,8 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 <p class="hint" id="status" role="status"></p>
 </details></aside>
 <section id="right" aria-label="Bracket">
-<div id="bar"><div id="next"></div><div class="zoom" role="group" aria-label="Zoom"><button class="btn" id="zo" aria-label="Zoom out">−</button><button class="btn" id="zi" aria-label="Zoom in">+</button><button class="btn" id="zf">Fit</button></div></div>
+<div id="bar"><div id="next"></div><button class="btn edit" id="edb" aria-pressed="false">Edit pairings</button><div class="zoom" role="group" aria-label="Zoom"><button class="btn" id="zo" aria-label="Zoom out">−</button><button class="btn" id="zi" aria-label="Zoom in">+</button><button class="btn" id="zf">Fit</button></div></div>
+<p id="edn" role="status" hidden></p>
 <div id="swiss" hidden></div>
 <div id="scroll" tabindex="-1"><div id="sizer"><div id="board"></div></div></div>
 </section></main>
@@ -280,6 +285,14 @@ function pairNext(d,rnd=Math.random){
     if(!go(l))return null;if(bye)out.push({a:bye.i,b:null,w:null,s:['','']});return{m:out}};
   for(let t=0;t<25;t++){const x=attempt(false);if(x)return x}
   return attempt(true)}
+function swapSeats(round,x,y){
+  const m=round.m.map(q=>({...q,s:[...q.s]})),fresh=()=>({a:null,b:null,w:null,s:['','']});
+  for(const z of[x,y])if(z.t===m.length)m.push(fresh());
+  const get=z=>z.p!=null?z.p:m[z.t][z.k?'b':'a'],put=(z,v)=>{if(z.p==null){const q=m[z.t];q[z.k?'b':'a']=v;q.w=null;q.s=['','']}};
+  if(x.t!=null&&x.t===y.t)return round;
+  const u=get(x),v=get(y);put(x,v);put(y,u);
+  for(const q of m)if(q.a==null){q.a=q.b;q.b=null}
+  const f=m.filter(q=>q.a!=null);return{...round,m:[...f.filter(q=>q.b!=null),...f.filter(q=>q.b==null)]}}
 const cutSeeds=d=>standings(d).filter(p=>!d.drops[p.i]).slice(0,effCut(d)).map(p=>p.i);
 /*END*/
 </script>
@@ -362,7 +375,7 @@ function act(kind,fn){
   const now=Date.now(),t=h.at(-1);
   if(t&&kind&&t.kind===kind&&now-t.at<2500)t.at=now;else h.push({kind,at:now,d:prev});
   if(h.length>80)h.shift();save();render()}
-function undo(){const h=hist[cur]?.pop();if(!h||ro)return;store[cur].d=JSON.parse(h.d);pending=null;hide();save();render(true)}
+function undo(){sel=null;const h=hist[cur]?.pop();if(!h||ro)return;store[cur].d=JSON.parse(h.d);pending=null;hide();save();render(true)}
 function settle(d){const k=bk(d),r=prune(build(k.names.length,k.fmt,k.third),d.results);d.results=r.out;return r.gone}
 function setResult(id,w,s){
   let lost=0;
@@ -387,17 +400,37 @@ function namesIn(){
   if(n&&(list.length!==d.names.length||moved)&&!late){pending=list;render();return}
   pending=null;act('names',d=>{d.names=list});if(over)toast(`Only the first ${MAX} names are used`)}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function open(id,wait){cur=id;view=null;pending=null;hide();if(!wait&&!empty(D()))try{history.replaceState(null,'','#'+id)}catch{}local();render(true);$('scroll').scrollTo(0,0)}
+function open(id,wait){cur=id;view=null;edit=false;sel=null;pending=null;hide();if(!wait&&!empty(D()))try{history.replaceState(null,'','#'+id)}catch{}local();render(true);$('scroll').scrollTo(0,0)}
 
 /* ---------- drawing ---------- */
 const ghost=()=>D().names.length<2||(isSw(D())&&!D().seeds);
 // The elimination bracket on show: the whole field, or the top cut after Swiss.
 const bk=d=>isSw(d)?{names:(d.seeds||[0,0]).map(i=>d.names[i]),fmt:d.cutfmt,third:d.third}:{names:d.names,fmt:d.fmt,third:d.third};
-let view=null,swSig='';
+let view=null,swSig='',edit=false,sel=null;
+const seatKey=z=>z.p!=null?'p'+z.p:z.t+'-'+z.k;
+function pickSeat(z){
+  if(sel&&seatKey(sel)===seatKey(z)){sel=null;return render()}
+  if(!sel){sel=z;return render()}
+  const x=sel,d=D(),before=d.rounds[view];sel=null;
+  if((x.p!=null&&z.p!=null)||(x.t!=null&&x.t===z.t)){sel=z;return render()}
+  const at=q=>q.p!=null?q.p:before.m[q.t]?.[q.k?'b':'a'];if(at(x)==null&&at(z)==null)return render();
+  const lost=[x,z].some(q=>before.m[q.t]?.b!=null&&before.m[q.t].w!=null);
+  act('',d=>{d.rounds[view]=swapSeats(d.rounds[view],x,z)});toast(lost?'Pairing changed. Results at those tables were cleared.':'Pairing changed',undo)}
+// In a bracket, two players trade places in the draw. Any result either of them had no longer applies.
+function pickEntrant(e){
+  if(sel?.e===e){sel=null;return render()}
+  if(sel?.e==null){sel={e};return render()}
+  const x=sel.e;let lost=0;sel=null;
+  act('',d=>{const l=d.seeds||d.names;[l[x],l[e]]=[l[e],l[x]];for(const k in d.results)if(d.results[k].p.includes(x)||d.results[k].p.includes(e)){delete d.results[k];lost++}lost+=settle(d)});
+  $('names').value=D().names.join('\n');toast(lost?`Players swapped. ${lost} result${lost>1?'s':''} cleared.`:'Players swapped',undo)}
+function drawEdit(){const d=D(),can=!ro&&!pending&&(isSw(d)&&view!=='cut'?!!d.rounds[view]:!ghost());if(!can)edit=false;if(!edit)sel=null;
+  $('edb').hidden=!can;$('edb').textContent=edit?'Done editing':'Edit pairings';$('edb').setAttribute('aria-pressed',edit);
+  const nm=!sel?'':sel.e!=null?bk(d).names[sel.e]:sel.p!=null?d.names[sel.p]:d.names[d.rounds[view].m[sel.t]?.[sel.k?'b':'a']]||'the open seat';
+  $('edn').hidden=!edit;$('edn').textContent=sel?`Now tap who trades places with ${nm}.`:'Tap two players to swap them. Results for changed matches are cleared.'}
 const pct=x=>(100*x).toFixed(1)+'%';
 function drawSwiss(rd,K){
   const d=D(),sw=isSw(d),rr=d.fmt==='robin',R=d.rounds.length,T=Math.max(total(d),R),cut=d.seeds?d.seeds.length:effCut(d),n=d.names.length;
-  $('swset').hidden=!sw;
+  $('swset').hidden=!sw;const waiting=sw&&view!=='cut'&&d.rounds[view]?d.names.map((_,i)=>i).filter(i=>!d.drops[i]&&!d.rounds[view].m.some(q=>q.a===i||q.b===i)):[];
   if(!sw){view=null;$('swiss').hidden=true;$('scroll').hidden=document.querySelector('.zoom').hidden=false;return}
   if(view!=='cut'&&!(view<R)||view==null)view=d.seeds?'cut':Math.max(0,R-1);
   if(view==='cut'&&!cut)view=Math.max(0,R-1);
@@ -409,14 +442,15 @@ function drawSwiss(rd,K){
   $('next').innerHTML=tabs+(isCut?(d.seeds?`<button class="btn edit" id="uncut">Back to rounds</button>`+(S.champ!=null?`<b>${esc(K.names[S.champ])} won</b>`:`<b>${rd.length} ready to play</b>`):`<b>Filled in when the rounds end</b>`):'');
   $('swiss').hidden=isCut;$('scroll').hidden=document.querySelector('.zoom').hidden=!isCut;if(isCut)return;
   const r=d.rounds[view],last=view===R-1,left=r?r.m.filter(q=>!done(q)).length:0,all=R&&d.rounds.every(x=>x.m.every(done)),st=standings(d),live=n-Object.keys(d.drops).length;
-  const off=d.ties!=='random',k=[cur,view,R,off,r?r.m.map(q=>q.a+'-'+q.b):''].join();
-  if(k!==swSig){swSig=k;$('swiss').innerHTML=`<div class="sh"><h2></h2><div id="clock"></div><div id="cta"></div></div><p class="sub"></p><div class="cols"><div class="pairs">${r?r.m.map((q,i)=>`<div class="pm" role="group" aria-label="Table ${i+1}"><div class="pt"><span>${q.b==null?'Bye':'Table '+(i+1)}</span>${q.b==null?'':`<button class="edit" data-x="${i}">Both lose</button>`}</div><div class="card">${(q.b==null?[0]:[0,1]).map(j=>`<div class="s"><button data-i="${i}" data-k="${j}"><i></i><span></span></button>${q.b==null?'<em>3 points</em>':`<input id="d-${view}-${i}-${j}" data-i="${i}" data-k="${j}" inputmode="numeric" maxlength="2"${off?'':' hidden'} autocomplete="off" placeholder="–">`}</div>`).join('')}</div></div>`).join(''):`<div class="empty">${GEM}<p>${n<2?'Paste your players to begin.':rr?'Everyone plays everyone once.':'Round 1 is paired at random. After that, players meet others on the same score, with no rematches where possible.'}</p></div>`}</div><div id="stand"></div></div>`}
+  const off=d.ties!=='random',met=(a,b)=>d.rounds.findIndex((x,i)=>i<view&&x.m.some(q=>q.b!=null&&(q.a===a&&q.b===b||q.a===b&&q.b===a)))+1,seat=(t,j,label)=>`<div class="s"><button data-seat="${t}-${j}"><span>${label}</span></button></div>`,k=[cur,view,R,off,edit,edit&&waiting.join(','),edit&&d.names.join('|'),r?r.m.map(q=>q.a+'-'+q.b):''].join();
+  if(k!==swSig){swSig=k;$('swiss').innerHTML=`<div class="sh"><h2></h2><div id="clock"></div><div id="cta"></div></div><p class="sub"></p><div class="cols"><div class="pairs">${r&&edit?r.m.map((q,i)=>`<div class="pm" role="group" aria-label="Table ${i+1}"><div class="pt"><span>${q.b==null?'Bye':'Table '+(i+1)}</span>${q.b!=null&&met(q.a,q.b)?`<b class="re">Met in round ${met(q.a,q.b)}</b>`:''}</div><div class="card">${seat(i,0,esc(d.names[q.a]))}${seat(i,1,q.b==null?'<em>Open seat</em>':esc(d.names[q.b]))}</div></div>`).join('')+`<div class="pm" role="group" aria-label="New table"><div class="pt"><span>New table</span></div><div class="card">${seat(r.m.length,0,'<em>Open seat</em>')}${seat(r.m.length,1,'<em>Open seat</em>')}</div></div>`+(waiting.length?`<div class="wait"><h3>Not in this round</h3><div class="row">${waiting.map(i=>`<button class="btn" data-seat="p${i}">${esc(d.names[i])}</button>`).join('')}</div></div>`:''):r?r.m.map((q,i)=>`<div class="pm" role="group" aria-label="Table ${i+1}"><div class="pt"><span>${q.b==null?'Bye':'Table '+(i+1)}${q.b!=null&&met(q.a,q.b)?', rematch':''}</span>${q.b==null?'':`<button class="edit" data-x="${i}">Both lose</button>`}</div><div class="card">${(q.b==null?[0]:[0,1]).map(j=>`<div class="s"><button data-i="${i}" data-k="${j}"><i></i><span></span></button>${q.b==null?'<em>3 points</em>':`<input id="d-${view}-${i}-${j}" data-i="${i}" data-k="${j}" inputmode="numeric" maxlength="2"${off?'':' hidden'} autocomplete="off" placeholder="–">`}</div>`).join('')}</div></div>`).join(''):`<div class="empty">${GEM}<p>${n<2?'Paste your players to begin.':rr?'Everyone plays everyone once.':'Round 1 is paired at random. After that, players meet others on the same score, with no rematches where possible.'}</p></div>`}</div><div id="stand"></div></div>`}
   const root=$('swiss');root.querySelector('h2').textContent=r?`Round ${view+1} of ${T}`:n>1?`${T} ${rr?'round-robin':'Swiss'} round${T>1?'s':''}${cut?`, then top ${cut}`:''}`:rr?'Round robin':'Swiss rounds';
   root.querySelector('.sub').textContent=!r?'':left?`${left} match${left>1?'es':''} still playing. Tap the winner${off?', and enter damage dealt for tiebreaks':''}.`:'All results are in.';
   const champ=all&&R>=T&&!cut?d.names[st[0].i]:null;
-  $('cta').innerHTML=ro||n<2?'':d.seeds?'':!r?`<button class="btn go" id="pair">Pair round 1</button>`:!last?'':!all?(!rr&&r.m.every(q=>q.b==null||q.w==null)?`<button class="btn" id="repair">Pair again</button>`:''):champ?`<b class="wins">${esc(champ)} wins</b>`:R<T?(live>1?`<button class="btn go" id="pair">Pair round ${R+1}</button>`:''):live>=2?`<button class="btn go" id="docut">Start the top ${Math.min(cut,live)}</button>`:'';
-  $('clock').innerHTML=r&&last&&left?`<time id="clk"></time>${ro?'':`<button class="btn" id="clkb">${d.clock?'Reset clock':'Start '+(d.bo===3?70:30)+':00'}</button>`}`:'';tick();
-  if(r)root.querySelectorAll('.pm').forEach((el,i)=>{const q=r.m[i],x=el.querySelector('[data-x]');el.classList.toggle('ready',!done(q));
+  $('cta').innerHTML=ro||n<2||edit?'':d.seeds?'':!r?`<button class="btn go" id="pair">Pair round 1</button>`:!last?'':!all?(!rr&&r.m.every(q=>q.b==null||q.w==null)?`<button class="btn" id="repair">Pair again</button>`:''):champ?`<b class="wins">${esc(champ)} wins</b>`:R<T?(live>1?`<button class="btn go" id="pair">Pair round ${R+1}</button>`:''):live>=2?`<button class="btn go" id="docut">Start the top ${Math.min(cut,live)}</button>`:'';
+  $('clock').innerHTML=r&&last&&left&&!edit?`<time id="clk"></time>${ro?'':`<button class="btn" id="clkb">${d.clock?'Reset clock':'Start '+(d.bo===3?70:30)+':00'}</button>`}`:'';tick();
+  if(edit)root.querySelectorAll('[data-seat]').forEach(b=>{const on=sel&&seatKey(sel)===b.dataset.seat;b.setAttribute('aria-pressed',!!on);b.closest('.s')?.classList.toggle('w',!!on)});
+  else if(r)root.querySelectorAll('.pm').forEach((el,i)=>{const q=r.m[i],x=el.querySelector('[data-x]');el.classList.toggle('ready',!done(q));
     if(x){x.setAttribute('aria-pressed',q.w===2);x.disabled=ro}
     el.querySelectorAll('.s').forEach((row,j)=>{const p=j?q.b:q.a,[b,inp]=row.children,nm=d.names[p],s=st.find(z=>z.i===p);
       row.className='s'+(q.b==null||q.w===j?' w':q.w!=null?' l':'');b.disabled=ro||q.b==null;b.firstChild.textContent=`${s.w}–${s.l}`;b.lastChild.textContent=nm;b.title=nm;b.setAttribute('aria-pressed',q.w===j);b.setAttribute('aria-label',`${nm} ${q.w===j?'won. Press to undo':'wins'}`);
@@ -446,6 +480,7 @@ const GEM=`<svg viewBox="0 0 240 200" aria-hidden="true"><ellipse cx="120" cy="1
 const label=(f,no)=>f.win?'Winner of match '+no[f.win]:f.lose?'Loser of match '+no[f.lose]:f.slot?(f.slot[1]?'Losers side':'Winners side'):'';
 const CUP='<svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true"><path style="fill:currentColor;stroke:none" d="M8 2h18v3h6v5c0 5-3 8-7.500 8.500C23 22 21 24 19 24.600V30h5v5H10v-5h5v-5.400c-2-.6-4-2.600-5.500-6.100C5 18 2 15 2 10V5h6zM5 8v2c0 2.600 1 4.400 3.200 5.200C8 13 8 10 8 8zm24 0h-3c0 2 0 5-.2 7.200C28 14.400 29 12.600 29 10z"/></svg>';
 function render(force){
+  if(pending||ro)edit=false;
   const d=D(),sw=isSw(d),K=bk(d),g=ghost(),n=g?(sw?effCut(d)||8:8):K.names.length;
   B=build(n,K.fmt,K.third);S=resolve(B,g?{}:d.results);LAY=layout(B);D0=S.champ!=null;
   const no=Object.fromEntries(B.ms.map(m=>[m.id,m.no])),k=[n,K.fmt,K.third,g].join();
@@ -460,9 +495,9 @@ function render(force){
     el.querySelector('small').textContent='Match '+m.no+(x.off?', not needed':'');
     el.querySelectorAll('.s').forEach((r,i)=>{const p=x.p[i],[bt,inp]=r.children,nm=p==null?label(m.refs[i],no):g?(sw?'Standings rank ':'Player ')+(p+1):K.names[p];
       r.className='s'+(p==null||g?' tbd':'')+(x.w===i?' w':x.w!=null?' l':'');
-      bt.disabled=!known||ro;bt.firstChild.textContent=p==null?'':p+1;bt.lastChild.textContent=nm;bt.title=nm;
+      const pick=edit&&p!=null&&!g;bt.disabled=ro||!(pick||known);r.classList.toggle('sel',pick&&sel?.e===p);bt.firstChild.textContent=p==null?'':p+1;bt.lastChild.textContent=nm;bt.title=nm;
       bt.setAttribute('aria-pressed',x.w===i);bt.setAttribute('aria-label',known?`${nm}${x.w===i?', winner. Press to undo':' wins match '+m.no}`:nm);
-      inp.hidden=!known;inp.readOnly=ro;inp.setAttribute('aria-label','Score for '+nm);
+      inp.hidden=!known||edit;inp.readOnly=ro;inp.setAttribute('aria-label','Score for '+nm);
       if(document.activeElement!==inp||force||inp.dataset.done)inp.value=x.s[i];delete inp.dataset.done})}
   document.querySelectorAll('#board path[data-l]').forEach(p=>{const l=p.dataset.l;p.classList.toggle('won',l==='champ'?S.champ!=null:S.v[l]?.w!=null)});
   const ch=$('champ');ch.classList.toggle('on',S.champ!=null);ch.querySelector('b').textContent=S.champ==null?'To be decided':K.names[S.champ];
@@ -482,7 +517,7 @@ function render(force){
   document.body.classList.toggle('ro',ro);
   const rd=g?[]:B.ms.filter(m=>S.v[m.id].ready);
   $('next').innerHTML=g?`<b>${ro?'No players yet.':'Add two or more names to start.'}</b>`:rd.length?`<b>Ready to play</b>`+rd.slice(0,4).map(m=>`<button class="btn" data-go="${m.id}">${S.v[m.id].p.map(p=>esc(K.names[p])).join(' v ')}</button>`).join('')+(rd.length>4?`<b>and ${rd.length-4} more</b>`:''):S.champ!=null?`<b>All done. ${esc(K.names[S.champ])} won.</b>`:'';
-  drawSwiss(rd,K);menu();status()}
+  drawSwiss(rd,K);drawEdit();$('board').classList.toggle('ed',edit);menu();status()}
 function menu(){const ids=Object.keys(store).sort((a,b)=>store[b].d.made-store[a].d.made);
   $('pick').innerHTML=ids.map(i=>`<option value="${esc(i)}"${i===cur?' selected':''}>${esc(store[i].d.name||'Untitled'+(store[i].d.names.length?` (${store[i].d.names.length})`:''))}</option>`).join('');$('pick').hidden=ids.length<2}
 function status(){$('status').textContent=saveMsg}
@@ -556,8 +591,10 @@ async function png(M){
 
 /* ---------- events ---------- */
 $('gems').innerHTML=[[30,18,62,'#5fd0f2'],[74,2,86,'#ff5c86'],[122,14,66,'#ffd84a'],[164,6,78,'#7be0a4']].map(([x,y,h,c])=>crystal(x,y,h*.42,h,c)).join('');
-$('next').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){view=v==='cut'?v:+v;render()}if(e.target.id==='uncut'){act('',d=>{d.seeds=null;d.results={}});view=null;render();toast('Back to the rounds. The top cut was cleared.',undo)}});
+$('next').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){edit=false;view=v==='cut'?v:+v;render()}if(e.target.id==='uncut'){act('',d=>{d.seeds=null;d.results={}});view=null;render();toast('Back to the rounds. The top cut was cleared.',undo)}});
 $('swiss').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||ro)return;const s=t.dataset;
+  if(s.seat){const m=s.seat.match(/^p(\d+)$/),q=s.seat.split('-');return pickSeat(m?{p:+m[1]}:{t:+q[0],k:+q[1]})}
+  if(edit&&s.drop==null)return;
   if(s.drop!=null)act('',d=>{if(d.drops[s.drop])delete d.drops[s.drop];else d.drops[s.drop]=1});
   else if(s.x!=null)swPick(+s.x,2);else if(s.i!=null)swPick(+s.i,+s.k);
   else if(t.id==='pair'||t.id==='repair'){pending=null;act('',d=>{if(t.id==='repair')d.rounds.pop();const r=pairNext(d);if(r){d.rounds.push(r);d.clock=0}});view=null;if(matchMedia('(max-width:899px)').matches)$('setup').open=false;render();$('swiss').scrollTo(0,0)}
@@ -569,11 +606,12 @@ $('swiss').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('
 $('game').onchange=e=>act('',d=>{d.game=e.target.value});
 $('bo').onchange=e=>act('',d=>{d.bo=+e.target.value});
 $('ties').onchange=e=>act('',d=>{d.ties=e.target.value});
+$('edb').onclick=()=>{edit=!edit;sel=null;render();if(edit)$('edn').scrollIntoView({block:'nearest'})};
 $('rounds').onchange=e=>act('',d=>{d.total=+e.target.value});
 $('cut').onchange=e=>act('',d=>{d.cut=+e.target.value});
 $('cutfmt').onchange=e=>act('',d=>{d.cutfmt=e.target.value});
 
-$('board').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b)pickWin(b.dataset.m,+b.dataset.k)});
+$('board').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&edit){const p=S.v[b.dataset.m].p[+b.dataset.k];if(p!=null)pickEntrant(p)}else if(b)pickWin(b.dataset.m,+b.dataset.k)});
 $('board').addEventListener('change',e=>{const i=e.target;if(i.dataset.m){i.dataset.done=1;score(i.dataset.m,+i.dataset.k,i.value)}});
 $('board').addEventListener('focusin',e=>{if(e.target.matches('input'))e.target.select()});
 $('board').addEventListener('keydown',e=>{const i=e.target;if(e.key==='Enter'&&i.matches('input')){const o=$('s-'+i.dataset.m+'-'+(1-i.dataset.k));o.value.trim()===''?o.focus():i.blur()}});
@@ -587,7 +625,7 @@ $('redraw').onclick=()=>{const l=pending;pending=null;act('',d=>{d.names=l;wipe(
 $('keep').onclick=()=>{pending=null;render(true)};
 $('shuffle').onclick=()=>{const l=shuffle(pending||D().names);if(Object.keys(D().results).length||D().rounds.length){pending=l;$('names').value=l.join('\n');render()}else{act('',d=>{d.names=l});render(true)}};
 $('fill').onclick=e=>{const n=+e.target.dataset.n;if(n){act('',d=>{d.names=Array.from({length:n},(_,i)=>'Player '+(i+1))});render(true)}};
-const wipe=d=>{d.results={};d.rounds=[];d.seeds=null;d.drops={};d.clock=0};
+const wipe=d=>{edit=false;d.results={};d.rounds=[];d.seeds=null;d.drops={};d.clock=0};
 const reshape=fn=>{let lost=0;act('',d=>{fn(d);lost=settle(d)});if(lost)toast(`${lost} result${lost>1?'s':''} didn’t fit the new format`,undo)};
 $('fs').onchange=$('fd').onchange=$('fw').onchange=$('fr').onchange=e=>{const to=e.target.value,d=D();
   if(isSw({fmt:to})||isSw(d)){const had=d.rounds.length+Object.keys(d.results).length;pending=null;act('',d=>{wipe(d);d.fmt=to});view=null;render(true);if(had)toast('Results cleared for the new format',undo)}
@@ -607,7 +645,7 @@ $('vis').onclick=()=>showPoster().catch(()=>toast('The bracket couldn’t be dra
 $('pclose').onclick=()=>$('poster').close();
 $('pzoom').onclick=()=>zoomPic(!$('pwrap').classList.contains('big'));
 $('psave').onclick=async()=>{try{await dl.save({filename:fileName(),data:pic.b})}catch{$('pnote').textContent='The image wasn’t saved.'}};
-$('pstart').onclick=()=>{const l=pic.seeds;$('poster').close();act('',d=>{d.seeds=l;d.results={};d.clock=0});view=null;render();$('scroll').scrollTo(0,0);toast('Bracket started. Tap a name to send it through.',undo)};
+$('pstart').onclick=()=>{const l=pic.seeds;$('poster').close();edit=false;act('',d=>{d.seeds=l;d.results={};d.clock=0});view=null;render();$('scroll').scrollTo(0,0);toast('Bracket started. Tap a name to send it through.',undo)};
 $('zo').onclick=()=>setZoom(zoom/1.2);$('zi').onclick=()=>setZoom(zoom*1.2);
 $('zf').onclick=()=>{setZoom(Math.min(1,$('scroll').clientWidth/LAY.w));$('scroll').scrollTo(0,0)};
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.matches('input,textarea')){e.preventDefault();undo()}});
