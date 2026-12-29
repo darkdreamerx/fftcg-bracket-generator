@@ -613,4 +613,4 @@ $('zf').onclick=()=>{setZoom(Math.min(1,$('scroll').clientWidth/LAY.w));$('scrol
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.matches('input,textarea')){e.preventDefault();undo()}});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(store[h]&&h!==cur)open(h)});
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-}</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script></body></html>
+}</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})).catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script></body></html>
