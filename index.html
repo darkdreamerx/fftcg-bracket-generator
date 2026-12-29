@@ -114,6 +114,7 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 #pnote{margin:0;padding:0 16px 10px;color:#d5dbff;font-size:15px}#pnote:empty{display:none}
 #pwrap{flex:1;min-height:0;overflow:auto;display:flex;padding:0 16px 16px}
 #pimg{display:block;margin:auto;max-width:100%;max-height:100%;border-radius:10px}#pwrap.big #pimg{max-width:none;max-height:none;flex:none}
+#export{width:min(400px,calc(100vw - 24px));border:2px solid #dfe4ff;border-radius:14px;background:#141c6b;color:#fff;padding:18px 20px}#export::backdrop{background:#0009}#export h3{margin:16px 0 4px;font-size:18px}#export select{display:block;width:100%;margin-top:4px}#export p{margin:0}
 #share{width:min(560px,calc(100vw - 24px));max-height:calc(100% - 24px);overflow:auto;border:2px solid #dfe4ff;border-radius:14px;background:#141c6b;color:#fff;padding:18px 20px;text-align:center}#share::backdrop{background:#0009}#share .row{justify-content:center}
 #shq{width:min(100%,56vh);margin:auto}#shq svg{display:block;width:100%;margin:12px auto;border-radius:10px}#share .fine{font-size:14px;color:#d5dbff;margin:8px 0 0}
 .viewer>header,.viewer>main{display:none}.viewer{display:block;height:auto}#player{max-width:680px;margin:0 auto;padding:22px 16px 40px}#player h1{font:400 32px/1.15 Marcellus,Georgia,serif;overflow-wrap:anywhere}#player h2{font-size:24px;margin:28px 0 8px}
@@ -145,7 +146,7 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 <button class="btn edit" id="new">New</button>
 <button class="btn edit" id="undo" disabled>Undo</button>
 <button class="btn" id="copy">Copy as text</button>
-<button class="btn" id="png" hidden>Save image</button>
+<button class="btn" id="exp" hidden>Export</button>
 </header>
 <main>
 <aside><details id="setup" open><summary><span id="sum">Players</span></summary>
@@ -179,6 +180,7 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 <dialog id="poster" aria-labelledby="ptitle"><div class="ph"><h2 id="ptitle">Visual bracket</h2><button class="btn" id="pzoom">Zoom in</button><button class="btn" id="psave" hidden>Save image</button><button class="btn go edit" id="pstart">Start this bracket</button><button class="btn" id="pclose">Close</button></div><p id="pnote"></p><div id="pwrap"><img id="pimg" alt=""></div></dialog>
 <div id="player" hidden></div>
 <dialog id="share" aria-labelledby="sht"><h2 id="sht">Player view</h2><div id="shq"></div><p id="shn"></p><div class="row"><button class="btn go" id="sho">Open big screen</button><button class="btn" id="shl">Copy link</button><button class="btn" id="shc">Close</button></div><p class="fine">The code shows the event as it is right now. Players scan again each round. Anyone with the link can see the names.</p></dialog>
+<dialog id="export" aria-labelledby="xt"><h2 id="xt">Export</h2><h3 id="xp">Picture</h3><label id="xwl" for="xw">Show<select id="xw"></select></label><div class="row"><button class="btn go" data-e="png">PNG</button><button class="btn go" data-e="jpg">JPEG</button></div><h3>Spreadsheet (CSV)</h3><div class="row"><button class="btn go" id="xst" data-e="st">Standings</button><button class="btn go" data-e="ma">Match results</button></div><p id="xn" role="status"></p><div class="row"><button class="btn" data-e="close">Close</button></div></dialog>
 <dialog id="show" aria-label="Player display"></dialog>
 <dialog id="big" aria-label="Round clock"></dialog>
 <div id="toast" role="status" hidden><span></span><button class="btn" hidden>Undo</button></div>
@@ -1977,9 +1979,9 @@ async function connect(){
   const c=window.claude;if(!c?.use){ // opened as a plain file or on another site
     dl={save:async({filename,data})=>{const f=new File([data],filename,{type:data.type});
       if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
-      const l=document.createElement('a');l.href=URL.createObjectURL(data);l.download=filename;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),9000)}};$('png').hidden=false;
+      const l=document.createElement('a');l.href=URL.createObjectURL(data);l.download=filename;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),9000)}};$('exp').hidden=false;
     saveMsg='Saved on this device.';return status()}
-  c.use('downloads').then(x=>{dl=x;$('png').hidden=!x}).catch(()=>{});
+  c.use('downloads').then(x=>{dl=x;$('exp').hidden=!x}).catch(()=>{});
   const user=await c.use('user').catch(()=>null);
   if(user)try{if(await user.can('data.write')===false)ro=true}catch{}
   const x=await c.use('db').catch(()=>null);
@@ -2301,7 +2303,7 @@ function render(force){
   $('sum').textContent=c?`Players (${c})`:'Players';$('fill').hidden=c>0;$('shuffle').disabled=c<2;$('shuffle').hidden=sw;
   $('hint').textContent=c<2?(sw?'Add at least two players.':'The bracket draws itself as you type.'):dup?`“${dup}” is listed more than once.`:by?`${by===1?'The top player skips':`The top ${by} players skip`} round 1, because ${c} doesn’t fill a bracket of ${c+by}.`:'';
   $('hint').hidden=!$('hint').textContent;
-  $('clear').disabled=!rc;$('undo').disabled=!hist[cur]?.length;$('vis').disabled=d.names.length<2;$('share-b').disabled=!running();$('copy').disabled=$('png').disabled=sw?!d.rounds.length:g;
+  $('clear').disabled=!rc;$('undo').disabled=!hist[cur]?.length;$('vis').disabled=d.names.length<2;$('share-b').disabled=!running();$('copy').disabled=$('exp').disabled=sw?!d.rounds.length:g;
   document.body.classList.toggle('ro',ro);
   const rd=g?[]:B.ms.filter(m=>S.v[m.id].ready);
   $('next').innerHTML=g?`<b>${ro?'No players yet.':'Add two or more names to start.'}</b>`:rd.length?`<b>Ready to play</b>`+rd.slice(0,4).map(m=>`<button class="btn" data-go="${m.id}">${S.v[m.id].p.map(p=>esc(K.names[p])).join(' v ')}</button>`).join('')+(rd.length>4?`<b>and ${rd.length-4} more</b>`:''):S.champ!=null?`<b>All done. ${esc(K.names[S.champ])} won.</b>`:'';
@@ -2317,6 +2319,14 @@ function hide(){$('toast').hidden=true}
 /* ---------- sharing ---------- */
 // Encoded in one step, because canvas.toBlob sometimes never answers.
 const pngBlob=c=>new Blob([Uint8Array.from(atob(c.toDataURL('image/png').split(',')[1]),x=>x.charCodeAt(0))],{type:'image/png'});
+const jpgBlob=async b=>{const m=await createImageBitmap(b),c=document.createElement('canvas');c.width=m.width;c.height=m.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0);return new Blob([Uint8Array.from(atob(c.toDataURL('image/jpeg',.92).split(',')[1]),z=>z.charCodeAt(0))],{type:'image/jpeg'})};
+// A leading apostrophe stops a spreadsheet from running a typed name as a formula. The first character marks the file as UTF-8 for Excel.
+const csvBlob=rows=>new Blob(['\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v)&&isNaN(v))v="'"+v;return/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n')+'\r\n'],{type:'text/csv'});
+function standRows(){const d=D(),off=d.ties!=='random';return[['Rank','Player','Points','Wins','Losses','Byes',...(off?['Opponents win %','Damage']:[]),'Dropped'],...standings(d).map((p,i)=>[i+1,d.names[p.i],p.pts,p.w,p.l,d.rounds.filter(r=>r.m.some(q=>q.a===p.i&&q.b==null)).length,...(off?[(p.omw*100).toFixed(1),p.dmg]:[]),d.drops[p.i]?'Yes':''])]}
+function matchRows(){const d=D(),o=[['Stage','Round','Table or match','Player 1','Player 2','Player 1 score','Player 2 score','Winner','Result']];
+  if(isSw(d))d.rounds.forEach((r,i)=>r.m.forEach((q,t)=>o.push([d.fmt==='robin'?'Round robin':'Swiss',i+1,q.b==null?'':t+1,d.names[q.a],q.b==null?'':d.names[q.b],q.s[0],q.s[1],q.b==null?d.names[q.a]:q.w===0||q.w===1?d.names[q.w?q.b:q.a]:'',q.b==null?'Bye':q.w===2?'Both lost':q.w!=null?'Played':'Not played'])));
+  if(!isSw(d)||d.seeds){const K=bk(d);for(const m of B.ms){const x=S.v[m.id];if(x.off)continue;o.push([d.seeds?'Top '+d.seeds.length:'Bracket',roundName(B,m),m.no,...x.p.map(p=>p==null?'':K.names[p]),x.s[0],x.s[1],x.w==null?'':K.names[x.p[x.w]],x.w==null?'Not played':'Played'])}}
+  return o}
 // The bracket to picture. Before a cut starts, it is drawn from the standings so far.
 function now(){const d=D();if(!isSw(d)||d.seeds)return{B,S,K:bk(d),seeds:null};
   const act=standings(d).filter(p=>!d.drops[p.i]).map(p=>p.i),seeds=act.slice(0,effCut(d)||act.length);if(seeds.length<2)return null;
@@ -2353,7 +2363,7 @@ async function showPoster(){const M=now();if(!M)return;const d=D(),b=M.K.fmt==='
   // Too small to read when fitted, as on a phone: open zoomed in instead.
   zoomPic(false);zoomPic($('pimg').clientWidth/($('pimg').naturalWidth/2)<.55)}
 function zoomPic(on){$('pwrap').classList.toggle('big',on);$('pzoom').textContent=on?'Fit to screen':'Zoom in';$('pimg').style.width=on?$('pimg').naturalWidth/2+'px':''}
-const fileName=()=>(D().name.replace(/[^\w -]+/g,'').trim()||'bracket')+'.png';
+const fileName=()=>(D().name.replace(/[^\w -]+/g,'').trim()||'Tournament')+'.png';
 function asText(){const d=D(),K=bk(d);if(isSw(d)&&!d.seeds)return swissText(d);const no=Object.fromEntries(B.ms.map(m=>[m.id,m.no])),out=[isSw(d)?swissText(d)+'\n\nTop '+d.seeds.length:d.name||'Tournament'];let last='';
   const rank={W:0,L:1,T:2,G:3};
   for(const m of [...B.ms].sort((a,b)=>rank[a.side]-rank[b.side]||a.r-b.r||a.i-b.i)){const x=S.v[m.id];if(x.off)continue;const h=roundName(B,m);if(h!==last){out.push('',h);last=h}
@@ -2440,7 +2450,12 @@ $('del').onclick=()=>{const id=cur,it=store[id];delete store[id];gone[id]=1;
   const n=Object.keys(store).sort((a,b)=>store[b].d.made-store[a].d.made)[0]||rid();store[n]||={d:blank(),base:null,dirty:false};openEvent(n);
   toast('Tournament deleted',async()=>{await dead;delete gone[id];store[id]={d:it.d,base:null,dirty:true};openEvent(id);save()})};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(asText());toast('Bracket copied as text')}catch{toast('Your browser blocked copying')}};
-$('png').onclick=async()=>{try{const data=await png();await dl.save({filename:fileName(),data})}catch(e){toast('The image wasn’t saved')}};
+$('exp').onclick=()=>{const d=D(),br=!isSw(d)||!!d.seeds,o=[];if(br){o.push(['full','Full bracket']);if(bk(d).fmt!=='double')o.unshift(['poster','Visual bracket'])}if(isSw(d))o.push(['standings','Standings']);
+  if(isSw(d)&&view!=='cut')o.reverse();$('xw').innerHTML=o.map(q=>`<option value="${q[0]}">${q[1]}</option>`).join('');$('xwl').hidden=o.length<2;$('xp').textContent=o.length<2?'Picture of the '+o[0][1].toLowerCase():'Picture';$('xst').hidden=!isSw(d);$('xn').textContent='';$('export').showModal()};
+$('export').addEventListener('click',async e=>{const k=e.target.dataset.e;if(!k)return;if(k==='close')return $('export').close();$('xn').textContent='';
+  try{let data,end=k;if(k==='png'||k==='jpg'){const w=$('xw').value;data=await(w==='standings'?(await document.fonts?.ready,swissPng()):w==='poster'?posterPng(now()):png(now()));if(k==='jpg')data=await jpgBlob(data);end=(w==='standings'?' standings.':' bracket.')+k}
+    else{data=csvBlob(k==='st'?standRows():matchRows());end=k==='st'?' standings.csv':' matches.csv'}
+    await dl.save({filename:fileName().slice(0,-4)+end,data})}catch(x){$('xn').textContent='The file wasn’t saved.'}});
 $('vis').onclick=()=>showPoster().catch(()=>toast('The bracket couldn’t be drawn'));
 $('pclose').onclick=()=>$('poster').close();
 $('pzoom').onclick=()=>zoomPic(!$('pwrap').classList.contains('big'));
