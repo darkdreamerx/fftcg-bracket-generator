@@ -114,6 +114,10 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 #pnote{margin:0;padding:0 16px 10px;color:#d5dbff;font-size:15px}#pnote:empty{display:none}
 #pwrap{flex:1;min-height:0;overflow:auto;display:flex;padding:0 16px 16px}
 #pimg{display:block;margin:auto;max-width:100%;max-height:100%;border-radius:10px}#pwrap.big #pimg{max-width:none;max-height:none;flex:none}
+#reps{margin:0 20px 10px;padding:10px 14px;border:1px solid var(--edge);border-radius:10px;max-height:38vh;overflow:auto;flex:none}#reps h3{margin:0;font-size:20px}#reps p{margin:4px 0}.rt{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;justify-content:space-between}.rp{display:grid;grid-template-columns:80px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--edge)}.rp span,.rp strong{display:block;overflow-wrap:anywhere}.rp strong{color:var(--hot)}.ra{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:700px){.rp{grid-template-columns:1fr}}
+#report{margin-top:16px;padding-top:14px;border-top:1px solid #fff5}#report p{margin:0 0 10px;font-size:18px}#report .ra{justify-content:center}#report .btn{min-height:48px;font-size:17px;background:none;color:#fff;border:1px solid #fffa}#report .btn[aria-pressed=true]{background:#fff;color:#141c6b}#report .btn.go{background:#d41c54;border-color:#d41c54;margin-top:12px}#report label{display:block;margin-top:12px;font-weight:600}#report select{display:block;margin:4px auto 0;min-height:48px;min-width:140px;font-size:18px}
+#lvl{justify-content:center;margin:10px 0}
 #export{width:min(400px,calc(100vw - 24px));border:2px solid #dfe4ff;border-radius:14px;background:#141c6b;color:#fff;padding:18px 20px}#export::backdrop{background:#0009}#export h3{margin:16px 0 4px;font-size:18px}#export select{display:block;width:100%;margin-top:4px}#export p{margin:0}
 #share{width:min(560px,calc(100vw - 24px));max-height:calc(100% - 24px);overflow:auto;border:2px solid #dfe4ff;border-radius:14px;background:#141c6b;color:#fff;padding:18px 20px;text-align:center}#share::backdrop{background:#0009}#share .row{justify-content:center}
 #shq{width:min(100%,56vh);margin:auto}#shq svg{display:block;width:100%;margin:12px auto;border-radius:10px}#share .fine{font-size:14px;color:#d5dbff;margin:8px 0 0}
@@ -173,13 +177,14 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 <section id="right" aria-label="Bracket">
 <div id="bar"><div id="next"></div><button class="btn edit" id="edb" aria-pressed="false">Edit pairings</button><div class="zoom" role="group" aria-label="Zoom"><button class="btn" id="zo" aria-label="Zoom out">−</button><button class="btn" id="zi" aria-label="Zoom in">+</button><button class="btn" id="zf">Fit</button></div></div>
 <div id="clockbar" role="group" aria-label="Round clock" hidden><time id="clk"></time><button class="btn go edit" data-c="toggle" id="clkb"></button><button class="btn edit" data-c="-1" aria-label="Take off a minute">−1 min</button><button class="btn edit" data-c="1" aria-label="Add a minute">+1 min</button><button class="btn edit" data-c="reset">Reset</button><label class="edit" id="minl" for="mins"><input id="mins" type="text" inputmode="numeric" maxlength="3" autocomplete="off"> minutes</label><button class="btn" id="pop">Pop out clock</button></div>
+<div id="reps" hidden></div>
 <p id="edn" role="status" hidden></p>
 <div id="swiss" hidden></div>
 <div id="scroll" tabindex="-1"><div id="sizer"><div id="board"></div></div></div>
 </section></main>
 <dialog id="poster" aria-labelledby="ptitle"><div class="ph"><h2 id="ptitle">Visual bracket</h2><button class="btn" id="pzoom">Zoom in</button><button class="btn" id="psave" hidden>Save image</button><button class="btn go edit" id="pstart">Start this bracket</button><button class="btn" id="pclose">Close</button></div><p id="pnote"></p><div id="pwrap"><img id="pimg" alt=""></div></dialog>
 <div id="player" hidden></div>
-<dialog id="share" aria-labelledby="sht"><h2 id="sht">Player view</h2><div id="shq"></div><p id="shn"></p><div class="row"><button class="btn go" id="sho">Open big screen</button><button class="btn" id="shl">Copy link</button><button class="btn" id="shc">Close</button></div><p class="fine">The code shows the event as it is right now. Players scan again each round. Anyone with the link can see the names.</p></dialog>
+<dialog id="share" aria-labelledby="sht"><h2 id="sht">Player view</h2><div id="shq"></div><p id="shn"></p><div class="row"><button class="btn go" id="sho">Open big screen</button><button class="btn" id="shl">Copy link</button><button class="btn" id="shc">Close</button></div><label class="chk" id="lvl" hidden><input type="checkbox" id="lvc">Let players report results</label><p class="fine" id="shf">The code shows the event as it is right now. Players scan again each round. Anyone with the link can see the names.</p></dialog>
 <dialog id="export" aria-labelledby="xt"><h2 id="xt">Export</h2><h3 id="xp">Picture</h3><label id="xwl" for="xw">Show<select id="xw"></select></label><div class="row"><button class="btn go" data-e="png">PNG</button><button class="btn go" data-e="jpg">JPEG</button></div><h3>Spreadsheet (CSV)</h3><div class="row"><button class="btn go" id="xst" data-e="st">Standings</button><button class="btn go" data-e="ma">Match results</button></div><p id="xn" role="status"></p><div class="row"><button class="btn" data-e="close">Close</button></div></dialog>
 <dialog id="show" aria-label="Player display"></dialog>
 <dialog id="big" aria-label="Round clock"></dialog>
@@ -1951,6 +1956,7 @@ const norm=d=>{d=d||{};const names=(Array.isArray(d.names)?d.names:[]).slice(0,M
 const local=()=>{if(viewer)return;try{localStorage.setItem(KEY,JSON.stringify({cur,store}))}catch{}};
 
 function boot(hot){
+  if(location.hash.startsWith('#e.'))return startLive(location.hash.slice(3));
   if(location.hash.startsWith('#v.'))return startViewer(location.hash.slice(3));
   let s=hot&&hot.store?hot:null;
   if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
@@ -2132,20 +2138,20 @@ const nn=x=>x===''||isNaN(+x)?-1:+x,sn=x=>x<0||x==null?'':String(x).slice(0,6);
 // The whole event as a link: it sits after the #, which browsers never send to a server.
 async function packEvent(d){
   const res={};for(const k in d.results){const q=d.results[k];res[k]=[q.w??-1,nn(q.s[0]),nn(q.s[1])]}
-  const j=JSON.stringify([1,d.name,d.names,FM.indexOf(d.fmt),d.bo,d.ties==='random'?1:0,d.total,d.cut,d.cutfmt==='double'?1:0,d.third?1:0,d.seeds||0,Object.keys(d.drops).map(Number),d.rounds.map(r=>r.m.flatMap(q=>[q.a,q.b??-1,q.w??-1,nn(q.s[0]),nn(q.s[1])])),res,d.clock,d.left,d.mins,Math.round(Date.now()/6e4)]);
+  const j=JSON.stringify([1,d.name,d.names,FM.indexOf(d.fmt),d.bo,d.ties==='random'?1:0,d.total,d.cut,d.cutfmt==='double'?1:0,d.third?1:0,d.seeds||0,Object.keys(d.drops).map(Number),d.rounds.map(r=>r.m.flatMap(q=>[q.a,q.b??-1,q.w??-1,nn(q.s[0]),nn(q.s[1])])),res,d.clock,d.left,d.mins,Math.round(Date.now()/6e4),d.game==='limited'?1:0]);
   const u=new TextEncoder().encode(j);try{return'z'+b64(await pipe(u,new CompressionStream('deflate-raw')))}catch{return'u'+b64(u)}}
 async function unpackEvent(t){
   if(t.length>2e4)throw Error('too big');const raw=Uint8Array.from(atob(t.slice(1).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
   const a=JSON.parse(new TextDecoder().decode(t[0]==='z'?await pipe(raw,new DecompressionStream('deflate-raw')):raw));if(a[0]!==1)throw Error('version');
   const rounds=a[12].slice(0,200).map(f=>{const m=[];for(let i=0;i+4<f.length;i+=5)m.push({a:f[i],b:f[i+1]<0?null:f[i+1],w:f[i+2]<0?null:f[i+2],s:[sn(f[i+3]),sn(f[i+4])]});return{m}});
-  const d=norm({name:a[1],names:a[2],fmt:FM[a[3]],bo:a[4],ties:a[5]?'random':'official',total:a[6],cut:a[7],cutfmt:a[8]?'double':'single',third:a[9],seeds:a[10]||null,drops:Object.fromEntries(a[11].map(i=>[i,1])),rounds,results:{},clock:a[14],left:a[15],mins:a[16]});
+  const d=norm({game:a[18]?'limited':'constructed',name:a[1],names:a[2],fmt:FM[a[3]],bo:a[4],ties:a[5]?'random':'official',total:a[6],cut:a[7],cutfmt:a[8]?'double':'single',third:a[9],seeds:a[10]||null,drops:Object.fromEntries(a[11].map(i=>[i,1])),rounds,results:{},clock:a[14],left:a[15],mins:a[16]});
   // Who met whom in the bracket follows from the winners, so the link leaves it out.
   const K=bk(d),b=build(K.names.length,K.fmt,K.third);for(const m of b.ms){const q=a[13][m.id];if(!q)continue;const p=resolve(b,d.results).v[m.id].p;if(p[0]!=null&&p[1]!=null)d.results[m.id]={p:[...p],w:q[0]===0||q[0]===1?q[0]:null,s:[sn(q[1]),sn(q[2])]}}
   return{d,asof:a[17]*6e4}}
 const running=()=>{const d=D();return isSw(d)&&!d.seeds?d.rounds.length>0:!ghost()};
 let share={key:'',link:'',qr:''};
-async function makeShare(){const d=D(),key=JSON.stringify([cur,d.name,d.names,d.fmt,d.rounds,d.results,d.seeds,d.drops,d.clock,d.left,d.mins]);if(key===share.key)return share;
-  const link=PUB+'#v.'+await packEvent(d);let qr='';
+async function makeShare(){const d=D(),l=lv(),key=JSON.stringify([cur,l?.id,d.name,d.names,d.fmt,d.rounds,d.results,d.seeds,d.drops,d.clock,d.left,d.mins]);if(key===share.key)return share;
+  const link=l?PUB+'#e.'+l.id:PUB+'#v.'+await packEvent(d);let qr='';
   // Past this length the squares get too small for a phone to read from a distance.
   if(link.length<=1900)try{const q=qrcode(0,'L');q.addData(link);q.make();const n=q.getModuleCount();let p='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))p+=`M${x+4} ${y+4}h1v1h-1z`;qr=`<svg viewBox="0 0 ${n+8} ${n+8}" role="img" aria-label="Code that opens the player page" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${p}" fill="#0c124c"/></svg>`}catch{}
   return share={key,link,qr}}
@@ -2197,18 +2203,19 @@ const ask=()=>{try{const n=opener.fftcgShow();if(n)s=n}catch(e){}if(s)paintShow(
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pg){mem.pick=b.dataset.pg;mem.at=Date.now();ask()}else if(b.dataset.x==='close')close();else if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})});
 const w=()=>navigator.wakeLock?.request('screen').catch(()=>{});w();document.addEventListener('visibilitychange',()=>document.hidden||w());<\/script>`);p.close();lendFonts(p);board.focus()}
   catch{try{board?.close()}catch{}board=null;bigShow()}}
-async function openShare(){const s=await makeShare();$('shq').innerHTML=s.qr;$('shn').textContent=s.qr?'Players scan this to find their table, the clock and the standings on their own phone.':'This event is too big for a code. Copy the link and post it where players can see it.';$('shl').textContent=navigator.share&&matchMedia('(pointer:coarse)').matches?'Share link':'Copy link';if(!$('share').open)$('share').showModal();const g=$('shq').firstElementChild;if(g){const k=g.viewBox.baseVal.width,r=devicePixelRatio||1;g.style.width=Math.max(1,Math.floor($('shq').clientWidth*r/k))*k/r+'px'}}
+async function openShare(){const s=await makeShare();$('shq').innerHTML=s.qr;$('lvl').hidden=!canLive()||ro;$('lvc').checked=!!lv();$('shf').textContent=lv()?'The page updates by itself. Anyone with the link can see the names. Turn reports off after the event to remove it from the internet.':'The code shows the event as it is right now. Players scan again each round. Anyone with the link can see the names.';$('shn').textContent=lv()?'Players scan this to find their table and send you their result.':s.qr?'Players scan this to find their table, the clock and the standings on their own phone.':'This event is too big for a code. Copy the link and post it where players can see it.';$('shl').textContent=navigator.share&&matchMedia('(pointer:coarse)').matches?'Share link':'Copy link';if(!$('share').open)$('share').showModal();const g=$('shq').firstElementChild;if(g){const k=g.viewBox.baseVal.width,r=devicePixelRatio||1;g.style.width=Math.max(1,Math.floor($('shq').clientWidth*r/k))*k/r+'px'}}
 
 /* What a player sees after opening the link. */
 let viewer=false;
-async function startViewer(code){
+let ticker;
+async function startViewer(code,live){
   viewer=true;ro=true;document.body.classList.add('viewer');const el=$('player');el.hidden=false;let asof;
   try{const u=await unpackEvent(code);cur='shared';store={shared:{d:u.d,base:null,dirty:false}};asof=u.asof}catch{el.innerHTML='<h1>This link didn’t open</h1><p>It may have been cut short. Scan the code again, or ask the organizer for a new link.</p>';store={x:{d:blank()}};cur='x';return}
   render();const d=D(),sw=isSw(d),K=bk(d),br=!sw||!!d.seeds,st=sw?standings(d):[],s=showNow();document.title=(d.name||'Tournament')+' player page';
   let me='';try{me=localStorage.getItem('fftcg-me')||''}catch{}
   const when=new Date(asof),day=when.toDateString()===new Date().toDateString()?'':when.toLocaleDateString([],{month:'short',day:'numeric'})+', ';
   el.innerHTML=`<h1>${esc(d.name||'Tournament')}</h1><p class="pw">${esc(s.c.what)}</p><p id="pt"></p><label class="t" for="mine">Your name<select id="mine"><option value="">Choose your name</option>${[...d.names].sort((a,b)=>a.localeCompare(b)).map(n=>`<option${n===me?' selected':''}>${esc(n)}</option>`).join('')}</select></label><div id="mycard" role="status"></div>
-<p class="as">Shows the event as of ${esc(day+when.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}. Scan the code again each round for the latest.</p>
+<p class="as">Shows the event as of ${esc(day+when.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}. <span id="live">${live?'Updates by itself.':'Scan the code again each round for the latest.'}</span></p>
 ${s.rows.length?`<h2>${br?'Ready to play':'Pairings'}</h2><ul>${s.rows.map(r=>`<li data-n="${esc(r.a)}" data-o="${esc(r.b??'')}"><b>${esc(r.t)}</b><span>${esc(r.a)}${r.b==null?'':' v '+esc(r.b)}</span><em>${r.w==null?'':r.w===2?'Both lost':esc(r.w?r.b:r.a)+' won'}</em></li>`).join('')}</ul>`:''}<div id="pb"></div>
 ${st.length?`<h2>Standings</h2><table><thead><tr><th></th><th class="nm">Player</th><th>Points</th><th>Record</th>${d.ties==='random'?'':'<th>Opp. win</th>'}</tr></thead><tbody>${s.st.map(r=>`<tr data-n="${esc(r[1])}" class="${r[5]===1?'in':r[5]===2?'out':''}"><td>${r[0]}</td><td class="nm">${esc(r[1])}</td><td>${r[2]}</td><td>${r[3]}</td>${r[4]?`<td>${r[4]}</td>`:''}</tr>`).join('')}</tbody></table>`:''}`;
   const card=()=>{const i=d.names.indexOf(me),c=$('mycard');el.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('me',!!me&&(x.dataset.n===me||x.dataset.o===me)));if(i<0){c.innerHTML='';return}
@@ -2218,10 +2225,92 @@ ${st.length?`<h2>Standings</h2><table><thead><tr><th></th><th class="nm">Player<
       else if(m.b==null){a='You have a bye';b='That counts as a win, worth 3 points.'}else{const o=d.names[m.a===i?m.b:m.a],k=m.a===i?0:1;a='Table '+(q+1);b=m.w==null?'against '+o:m.w===2?`Both players lost, against ${o}`:`${m.w===k?'You beat':'You lost to'} ${o}`}}
     else{const e=sw?d.seeds.indexOf(i):i,ms=B.ms.filter(m=>S.v[m.id].p.includes(e)&&!S.v[m.id].off),r=ms.find(m=>S.v[m.id].ready),wait=ms.find(m=>S.v[m.id].w==null&&!S.v[m.id].ready);
       if(e<0)a=`You didn’t make the top ${d.seeds.length}`;else if(S.champ===e)a='You won the tournament';else if(r){const p=S.v[r.id].p;a='Match '+r.no;b=`${roundName(B,r)}, against ${K.names[p[0]===e?p[1]:p[0]]}`}else if(wait){a='You’re through';b='Waiting for your next opponent.'}else a='You’re out of the bracket'}
-    const z=st.findIndex(p=>p.i===i);if(z>=0)b+=`${b?'<br>':''}`,b=b.split('<br>').map(esc).join('<br>')+`Rank ${z+1} with ${st[z].pts} points`;else b=esc(b);c.innerHTML=`<strong>${esc(a)}</strong><span>${b}</span>`};
+    const z=st.findIndex(p=>p.i===i);if(z>=0)b+=`${b?'<br>':''}`,b=b.split('<br>').map(esc).join('<br>')+`Rank ${z+1} with ${st[z].pts} points`;else b=esc(b);c.innerHTML=`<strong>${esc(a)}</strong><span>${b}</span>`;const f=live&&reportForm(live,i);if(f)c.append(f)};
   $('mine').onchange=e=>{me=e.target.value;try{localStorage.setItem('fftcg-me',me)}catch{}card()};card();
-  const clock=()=>{const c=clockNow(),t=c.mode==='run'?c.end-Date.now():c.left,n=Math.max(0,Math.ceil(t/1000)),x=$('pt');x.hidden=!c.on||c.mode==='idle'||t<-36e5||S.champ!=null&&br;x.textContent=t<=0?'Time. Finish this turn, then play 3 more':String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')+(c.mode==='hold'?' paused':' left')};clock();setInterval(clock,500);
+  const clock=()=>{const c=clockNow(),t=c.mode==='run'?c.end-Date.now():c.left,n=Math.max(0,Math.ceil(t/1000)),x=$('pt');x.hidden=!c.on||c.mode==='idle'||t<-36e5||S.champ!=null&&br;x.textContent=t<=0?'Time. Finish this turn, then play 3 more':String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')+(c.mode==='hold'?' paused':' left')};clearInterval(ticker);clock();ticker=setInterval(clock,500);
   if(br&&running())try{const u=await posterNow();$('pb').innerHTML='<h2>Bracket</h2><div class="scroll"><img alt="Bracket"></div>';$('pb').querySelector('img').src=u}catch{}}
+
+/* ---------- player reports, through a Firebase database ---------- */
+// Both values are meant to be public: the database's own rules decide who can write what.
+let LIVE={url:'https://fftcg-event-tracker-default-rtdb.firebaseio.com',key:'AIzaSyBbfL_OYiwc8zS7v9SPWV2R24ui4YRDI1w'};try{const o=JSON.parse(localStorage.getItem('fftcg-live')||'null');if(o?.url)LIVE=o}catch{}
+const canLive=()=>!!LIVE.url&&!window.claude?.use;
+const keep=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
+let tok=null,tokAt=0,tokJob=null;
+// Each device signs in without a name, so nobody can change another device's report.
+const token=()=>tok&&Date.now()-tokAt<45*6e4?Promise.resolve(tok):tokJob||=(async()=>{try{
+  const old=keep('fftcg-tok'),post=(u,b,t)=>fetch(u+'?key='+encodeURIComponent(LIVE.key),{method:'POST',headers:{'content-type':t},body:b});
+  let j=null;if(old){const r=await post(LIVE.refresh||'https://securetoken.googleapis.com/v1/token','grant_type=refresh_token&refresh_token='+encodeURIComponent(old),'application/x-www-form-urlencoded');if(r.ok){j=await r.json();j={idToken:j.id_token,refreshToken:j.refresh_token,localId:j.user_id}}else if(r.status!==400)throw Error('sign-in '+r.status)}
+  if(!j){const r=await post(LIVE.signup||'https://identitytoolkit.googleapis.com/v1/accounts:signUp','{"returnSecureToken":true}','application/json');if(!r.ok)throw Error('sign-in '+r.status);j=await r.json()}
+  keep('fftcg-tok',j.refreshToken);tok=j.idToken;tokAt=Date.now();uid=j.localId;return tok}finally{tokJob=null}})();
+let uid='';
+const at=(p,t)=>LIVE.url.replace(/\/+$/,'')+'/'+p+'.json?'+(LIVE.q||'')+(t?'auth='+encodeURIComponent(t):'');
+async function put(p,v){const r=await fetch(at(p,await token()),{method:v===null?'DELETE':'PUT',body:v===null?undefined:JSON.stringify(v)});if(!r.ok)throw Error('save '+r.status)}
+// Follows one place in the database and calls back with its whole value after each change.
+function follow(p,signed,fn,state){let es=null,v=null,dead=false,wait=2000,tm;
+  const set=(path,data,merge)=>{const k=path.split('/').filter(Boolean);if(!k.length&&!merge){v=data;return}v=v&&typeof v==='object'?v:{};let o=v;const l=merge?k:k.slice(0,-1);for(const x of l)o=o[x]=o[x]&&typeof o[x]==='object'?o[x]:{};if(merge)Object.assign(o,data);else if(data===null)delete o[k.at(-1)];else o[k.at(-1)]=data};
+  const again=()=>{es?.close();es=null;state?.(false);clearTimeout(tm);if(!dead&&!document.hidden)tm=setTimeout(open,wait+Math.random()*1000);wait=Math.min(wait*2,30000)};
+  const open=async()=>{if(dead||es)return;try{const t=signed?await token():'';if(dead||es)return;const e=es=new EventSource(at(p,t));const on=m=>x=>{if(es!==e)return;wait=2000;const j=JSON.parse(x.data);set(j.path,j.data,m);state?.(true);fn(v)};
+      e.addEventListener('put',on(false));e.addEventListener('patch',on(true));for(const k of['error','cancel','auth_revoked'])e.addEventListener(k,()=>{if(es!==e)return;if(k==='auth_revoked')tok=null;again()})}catch{again()}};
+  // A hidden page gives its connection back, because the free plan has a limited number.
+  const vis=()=>{if(document.hidden){if(!signed){es?.close();es=null;clearTimeout(tm)}}else if(!es){clearTimeout(tm);open()}};
+  document.addEventListener('visibilitychange',vis);open();return()=>{dead=true;es?.close();es=null;clearTimeout(tm);document.removeEventListener('visibilitychange',vis)}}
+
+// Organizer's side.
+let lives=keep('fftcg-lives')||{},feed=null,reps=null,pushed='',pushing=false,liveOk=true;
+const lv=()=>canLive()&&!viewer&&lives[cur]?.on?lives[cur]:null;
+const newId=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+async function setLive(on){const l=lives[cur]||={id:newId(),seen:{}};
+  if(on){l.on=1;keep('fftcg-lives',lives);pushed='';await pushLive(true)}
+  else{l.on=0;keep('fftcg-lives',lives);feed?.stop();feed=null;reps=null;drawReps();await put('reports/'+l.id,null);await put('events/'+l.id,null)}}
+const liveKey=()=>{const d=D();return JSON.stringify([cur,d.name,d.names,d.fmt,d.bo,d.game,d.ties,d.total,d.cut,d.third,d.rounds,d.results,d.seeds,d.drops,d.clock,d.left,d.mins])};
+async function pushLive(must){const l=lv();if(!l){if(feed){feed.stop();feed=null;reps=null;drawReps()}return}
+  const k=liveKey();if(k!==pushed&&!pushing&&running()){pushing=true;try{await put('events/'+l.id,{o:(await token(),uid),s:await packEvent(D()),a:{'.sv':'timestamp'}});pushed=k;liveOk=true}catch(e){liveOk=false;if(must){pushing=false;throw e}}pushing=false;drawReps()}
+  if(feed?.id!==l.id&&pushed){feed?.stop();reps=null;feed={id:l.id,stop:follow('reports/'+l.id,true,v=>{reps=v;drawReps()})}}}
+setInterval(()=>pushLive().catch(()=>{}),1500);
+
+// Open matches players can report on, by a key that changes when the pairing does.
+function openMatches(){const d=D(),o={};if(!running())return o;
+  if(isSw(d)&&!d.seeds){const r=d.rounds.length-1;d.rounds[r].m.forEach((q,i)=>{if(q.b!=null&&q.w==null)o[`r${r+1}-${q.a}-${q.b}`]={t:'Table '+(i+1),i,r,p:[q.a,q.b],dmg:d.ties!=='random'}})}
+  else for(const m of B.ms){const x=S.v[m.id];if(x.ready){const p=x.p.map(e=>d.seeds?d.seeds[e]:e);o[`${m.id}-${p[0]}-${p[1]}`]={t:'Match '+m.no,id:m.id,p,dmg:false}}}
+  return o}
+// What has been reported and not yet dealt with. Two matching reports from different devices count as agreed.
+function inbox(){const l=lv(),d=D(),out=[];if(!l||!reps)return out;const ms=openMatches();
+  for(const k in ms){const m=ms[k],by=[[],[]];for(const u in reps[k]||{}){const x=reps[k][u];if(!x||l.seen[k+u]===x.a||![0,1,2].includes(x.w)||x.w===2&&!m.dmg&&m.id)continue;const h=m.p.indexOf(x.p);if(h>=0)by[h].push({...x,u})}
+    const all=[...by[0],...by[1]];if(!all.length)continue;const C=cap(d),ok=v=>Number.isInteger(v)&&v>=0&&v<=most(d)?v:-1,one=(q)=>{const v=[...new Set(all.map(z=>ok(z[q])).filter(z=>z>=0))];return v.length>1?null:v[0]??-1},x=one('x'),y=one('y'),same=all.every(z=>z.w===all[0].w)&&x!==null&&y!==null;
+    out.push({k,m,all,by,same,both:same&&by[0].length>0&&by[1].length>0,w:all[0].w,x,y})}return out}
+function settleRep(r,use){const l=lv();if(!l||ro)return;for(const z of r.all)l.seen[r.k+z.u]=z.a;keep('fftcg-lives',lives);
+  if(use){const{w,x,y}=use,m=r.m;if(m.id)pickWin(m.id,w);else act('',d=>{const q=d.rounds[m.r].m[m.i],s=[x,y].map(v=>v>=0?String(v):'');if(d.bo!==3&&w<2){s[w]=String(cap(d));if(+s[1-w]>=cap(d))s[1-w]=''}q.w=w;q.s=s})}
+  drawReps()}
+const said=(r,z)=>{const d=D(),n=r.m.p.map(i=>d.names[i]),sc=r.m.dmg&&(z.x>=0||z.y>=0)?` Damage dealt: ${n[0]} ${z.x>=0?z.x:'?'}, ${n[1]} ${z.y>=0?z.y:'?'}.`:'';return(z.w===2?'Neither player won.':n[z.w]+' won.')+sc};
+let repSig='';
+function drawReps(){const el=$('reps'),l=lv();el.hidden=!l||ro;if(!l||ro){repSig='';return}
+  let q=inbox();if(l.auto&&!edit&&!pending){const a=q.find(r=>r.both);if(a){settleRep(a,a);toast(`${a.m.t} recorded. Both players agreed.`,undo);return}}
+  const s=JSON.stringify([q,liveOk,l.auto,D().names]);if(s===repSig)return;repSig=s;
+  el.innerHTML=`<div class="rt"><h3>Player reports</h3><label class="chk"><input type="checkbox" id="auto"${l.auto?' checked':''}>Accept when both players agree</label></div>${liveOk?'':'<p>Can’t reach the online service. Players see the last update until it’s back.</p>'}${q.length?q.map((r,i)=>`<div class="rp"><b>${esc(r.m.t)}</b><div>${r.both?`<span>Both players say: ${esc(said(r,r))}</span>`:(r.same||r.all.length<2?'':'<strong>The reports don’t match.</strong>')+r.all.map(z=>`<span>${esc(D().names[z.p])} says: ${esc(said(r,z))}</span>`).join('')}</div><div class="ra">${r.same?`<button class="btn go" data-ok="${i}">Accept</button>`:r.all.map((z,j)=>`<button class="btn" data-ok="${i}" data-z="${j}">Use ${esc(D().names[z.p])}’s</button>`).join('')}<button class="btn" data-no="${i}">Dismiss</button></div></div>`).join(''):liveOk?'<p>No reports waiting.</p>':''}`;
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=q[b.dataset.ok??b.dataset.no];settleRep(r,b.dataset.no!=null?null:b.dataset.z!=null?r.all[b.dataset.z]:r)};
+  $('auto').onchange=e=>{l.auto=e.target.checked?1:0;keep('fftcg-lives',lives);drawReps()}}
+
+// Player's side: the report form inside the player's own card.
+let draft={};
+function reportForm(id,me){const d=D(),ms=openMatches(),k=Object.keys(ms).find(k=>ms[k].p.includes(me)),box=document.createElement('div');box.id='report';if(!k)return null;const m=ms[k],h=m.p.indexOf(me),opp=d.names[m.p[1-h]],C=cap(d),three=d.bo===3;
+  if(draft.k!==k||draft.me!==me){const s=keep('fftcg-sent');draft={k,me,o:null,mine:-1,their:-1,sent:s?.id===id&&s.k===k&&s.me===me?s.t:'',err:''}}
+  const paint=()=>{const f=draft,opt=(v,max)=>`<option value="-1">Not sure</option>`+Array.from({length:max+1},(_,i)=>`<option${v===i?' selected':''}>${i}</option>`).join('');
+    if(f.sent){box.innerHTML=`<p><b>Result sent.</b> ${esc(f.sent)}</p><p>The organizer still has to record it.</p><button class="btn" data-a="redo">Change it</button>`;return}
+    const max=three?most(d):C-1,need=m.dmg&&f.o!=null;
+    box.innerHTML=`<p><b>Report your result</b></p><div class="ra">${[['won','I won'],['lost','I lost'],...(m.id?[]:[['none','Neither won']])].map(q=>`<button class="btn" data-a="${q[0]}" aria-pressed="${f.o===q[0]}">${q[1]}</button>`).join('')}</div>${need&&(three||f.o!=='won')?`<label>Damage you dealt<select data-s="mine">${opt(f.mine,max)}</select></label>`:''}${need&&(three||f.o!=='lost')?`<label>Damage ${esc(opp)} dealt<select data-s="their">${opt(f.their,max)}</select></label>`:''}${f.o?`<button class="btn go" data-a="send"${f.busy?' disabled':''}>${f.busy?'Sending…':'Send result'}</button>`:''}${f.err?`<p role="alert">${f.err}</p>`:''}`};
+  box.onchange=e=>{if(e.target.dataset.s)draft[e.target.dataset.s]=+e.target.value};
+  box.onclick=async e=>{const a=e.target.closest('button')?.dataset.a,f=draft;if(!a)return;f.err='';if(a==='redo')f.sent='';else if(a!=='send'){f.o=a;f.mine=f.their=-1}
+    else{f.busy=true;paint();const mine=m.dmg?!three&&f.o==='won'?C:f.mine:-1,their=m.dmg?!three&&f.o==='lost'?C:f.their:-1;
+      try{await token();await put(`reports/${id}/${k}/${uid}`,{p:me,w:f.o==='none'?2:f.o==='won'?h:1-h,x:h?their:mine,y:h?mine:their,a:{'.sv':'timestamp'}});f.sent=f.o==='none'?'Neither player won.':f.o==='won'?`You beat ${opp}.`:`You lost to ${opp}.`;keep('fftcg-sent',{id,k,me,t:f.sent})}catch{f.err='That didn’t send. Check your internet and try again, or tell the organizer.'}f.busy=false}
+    if(box.isConnected&&draft===f)paint();else if(draft===f){const n=$('report');if(n)n.replaceWith(reportForm(id,me)||'')}};
+  paint();return box}
+async function startLive(id){viewer=true;ro=true;document.body.classList.add('viewer');store={x:{d:blank()}};cur='x';const el=$('player');el.hidden=false;const say=(h,p)=>{clearInterval(ticker);el.innerHTML=`<h1>${h}</h1><p>${p}</p>`};
+  if(!canLive()||!/^[a-z0-9]{6,40}$/.test(id))return say('This link didn’t open','Scan the code again, or ask the organizer for a new link.');
+  say('Opening the event…','This needs internet.');let last='',next='',tm;
+  // Don't pull an open list out from under someone's finger: wait until they have picked.
+  const show=()=>{clearTimeout(tm);if(!next||next===last)return;last=next;startViewer(last,id)},busy=()=>document.activeElement?.matches('#player select');
+  el.addEventListener('focusout',()=>setTimeout(show,300));el.addEventListener('change',()=>{clearTimeout(tm);tm=setTimeout(show,1500)});
+  follow('events/'+id,false,v=>{if(!v?.s){last=next='';return say('This event isn’t being shared','The organizer may have finished it. Ask them for a new code if it’s still running.')}next=v.s;if(!busy())show();else{clearTimeout(tm);tm=setTimeout(show,15000)}},on=>{const n=$('live');if(n)n.textContent=on?'Updates by itself.':'Trying to reconnect. This may be out of date.'})}
 
 let popup=null,lock=null;
 const stay=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch{}};
@@ -2307,7 +2396,7 @@ function render(force){
   document.body.classList.toggle('ro',ro);
   const rd=g?[]:B.ms.filter(m=>S.v[m.id].ready);
   $('next').innerHTML=g?`<b>${ro?'No players yet.':'Add two or more names to start.'}</b>`:rd.length?`<b>Ready to play</b>`+rd.slice(0,4).map(m=>`<button class="btn" data-go="${m.id}">${S.v[m.id].p.map(p=>esc(K.names[p])).join(' v ')}</button>`).join('')+(rd.length>4?`<b>and ${rd.length-4} more</b>`:''):S.champ!=null?`<b>All done. ${esc(K.names[S.champ])} won.</b>`:'';
-  drawSwiss(rd,K);drawEdit();tick();$('board').classList.toggle('ed',edit);menu();status()}
+  drawSwiss(rd,K);drawEdit();tick();drawReps();$('board').classList.toggle('ed',edit);menu();status()}
 function menu(){const ids=Object.keys(store).sort((a,b)=>store[b].d.made-store[a].d.made);
   $('pick').innerHTML=ids.map(i=>`<option value="${esc(i)}"${i===cur?' selected':''}>${esc(store[i].d.name||'Untitled'+(store[i].d.names.length?` (${store[i].d.names.length})`:''))}</option>`).join('');$('pick').hidden=ids.length<2}
 function status(){$('status').textContent=saveMsg}
@@ -2408,9 +2497,11 @@ $('mins').onchange=e=>{const n=parseInt(e.target.value,10);if(n>0&&!ro){D().mins
 $('mins').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('pop').onclick=popClock;
 $('share-b').onclick=()=>openShare().catch(()=>toast('The player view couldn’t be made'));
+$('lvc').onchange=async e=>{const on=e.target.checked;e.target.disabled=true;$('shn').textContent=on?'Turning on reports…':'Removing the event from the internet…';let bad='';try{await setLive(on)}catch{bad=on?'Reports couldn’t start. Check your internet.':'Reports are off, but the online copy couldn’t be removed. Turn them on and off again when you have internet.';if(on)lives[cur].on=0;keep('fftcg-lives',lives)}
+  e.target.disabled=false;share.key='';await openShare();drawReps();if(bad)$('shn').textContent=bad};
 $('shc').onclick=()=>$('share').close();$('sho').onclick=()=>{$('share').close();popShow()};
 $('shl').onclick=async()=>{const{link}=share;if($('shl').textContent==='Share link')try{return await navigator.share({title:D().name||'Tournament',url:link})}catch(e){if(e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(link);$('shn').textContent='Link copied. It shows the event as it is right now.'}catch{$('shn').textContent='Your browser blocked copying.'}};
+  try{await navigator.clipboard.writeText(link);$('shn').textContent=lv()?'Link copied.':'Link copied. It shows the event as it is right now.'}catch{$('shn').textContent='Your browser blocked copying.'}};
 $('show').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pg){mem.pick=b.dataset.pg;mem.at=Date.now();paintShow(document,showNow(),mem,posterNow)}else if(b.dataset.x==='close')$('show').close();else if(document.fullscreenElement)document.exitFullscreen();else $('show').requestFullscreen().catch(()=>{})});
 $('show').addEventListener('close',()=>{$('show').innerHTML='';if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});lock?.release?.().catch(()=>{});lock=null});
 $('big').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c)setClock(b.dataset.c);else if(b.dataset.x==='close')$('big').close();else if(document.fullscreenElement)document.exitFullscreen();else $('big').requestFullscreen().catch(()=>{})});
@@ -2445,7 +2536,7 @@ $('clear').onclick=()=>{act('',wipe);view=null;render();toast('Results cleared',
 $('undo').onclick=undo;
 $('new').onclick=()=>{const e=Object.keys(store).find(i=>empty(store[i].d)&&!store[i].base),id=e||rid();store[id]||={d:{...blank(),fmt:D().fmt},base:null,dirty:false};$('setup').open=true;openEvent(id);$('name').focus()};
 $('pick').onchange=e=>openEvent(e.target.value);
-$('del').onclick=()=>{const id=cur,it=store[id];delete store[id];gone[id]=1;
+$('del').onclick=()=>{if(lv())setLive(false).catch(()=>{});const id=cur,it=store[id];delete store[id];gone[id]=1;
   const dead=db&&it.base?db.doc('tournaments/'+id).delete().catch(()=>{toast('Couldn’t delete it online. Try again.');delete gone[id];store[id]=it;render(true)}):null;
   const n=Object.keys(store).sort((a,b)=>store[b].d.made-store[a].d.made)[0]||rid();store[n]||={d:blank(),base:null,dirty:false};openEvent(n);
   toast('Tournament deleted',async()=>{await dead;delete gone[id];store[id]={d:it.d,base:null,dirty:true};openEvent(id);save()})};
@@ -2464,6 +2555,6 @@ $('pstart').onclick=()=>{const l=pic.seeds;$('poster').close();edit=false;act(''
 $('zo').onclick=()=>setZoom(zoom/1.2);$('zi').onclick=()=>setZoom(zoom*1.2);
 $('zf').onclick=()=>{setZoom(Math.min(1,$('scroll').clientWidth/LAY.w));$('scroll').scrollTo(0,0)};
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.matches('input,textarea')){e.preventDefault();undo()}});
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h.startsWith('v.')||viewer)return location.reload();if(store[h]&&h!==cur)openEvent(h)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(/^[ve]\./.test(h)||viewer)return location.reload();if(store[h]&&h!==cur)openEvent(h)});
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})).catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script></body></html>

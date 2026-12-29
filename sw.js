@@ -1,5 +1,5 @@
 // Keeps the whole app on the device. A changed version string makes phones fetch the new files next time they are online.
-const C='fftcg-335e7dd852',F=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const C='fftcg-a93510c82b',F=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 // After an update, open windows reload so nobody stays on the old version. Events are already saved by then.
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
