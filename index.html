@@ -60,7 +60,10 @@ fieldset{border:0;padding:0;margin:18px 0 0}legend{font-weight:600;padding:0;mar
 #swiss{padding:4px 24px 32px}
 .sh{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;min-height:48px}
 h2{font-size:32px;line-height:1.1;margin:0;flex:1 1 auto}h3{font-size:22px;margin:0 0 6px}
-#clock{display:flex;gap:12px;align-items:center}#clk{font:600 28px/1 Barlow,sans-serif;font-variant-numeric:tabular-nums}#clk.up{font-size:17px;color:var(--hot)}
+#clockbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 20px 8px;padding:8px 12px;border-radius:10px;background:var(--tint)}
+#clk{font:600 34px/1 Barlow,sans-serif;font-variant-numeric:tabular-nums;min-width:3.1em}#clk.low{color:var(--hot)}#clk.up{font-size:19px;color:var(--hot);flex:1 1 200px}
+#clockbar label{display:flex;gap:8px;align-items:center}#mins{width:64px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--court);text-align:center;padding:0}
+#pop{margin-left:auto}
 .wins{font:400 26px Marcellus,Georgia,serif;color:var(--hot)}
 .sub{color:var(--gs);font-size:15px;margin:4px 0 14px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:32px;align-items:start}
@@ -111,6 +114,7 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 #pnote{margin:0;padding:0 16px 10px;color:#d5dbff;font-size:15px}#pnote:empty{display:none}
 #pwrap{flex:1;min-height:0;overflow:auto;display:flex;padding:0 16px 16px}
 #pimg{display:block;margin:auto;max-width:100%;max-height:100%;border-radius:10px}#pwrap.big #pimg{max-width:none;max-height:none;flex:none}
+#big{width:100vw;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0}#big[open]{display:block}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#12174a;color:#fff;border:1px solid #ffffff66;border-radius:10px;padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 32px);z-index:9;min-height:52px}
 .ro .edit{display:none}
 @media(prefers-reduced-motion:no-preference){.champ.on{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.85)}}}
@@ -148,7 +152,7 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 <label class="t" for="cutfmt" id="cutfl">Top cut format<select id="cutfmt"><option value="single">Single elimination</option><option value="double">Double elimination</option></select></label>
 <p class="hint" id="cuth"></p>
 <details id="rules"><summary>Event rules</summary>
-<label class="t" for="bo">Swiss matches<select id="bo"><option value="1">Best of one, 30 minutes</option><option value="3">Best of three, 70 minutes</option></select></label>
+<label class="t" for="bo">Swiss matches<select id="bo"><option value="1">Best of one</option><option value="3">Best of three</option></select></label>
 <label class="t" for="game">Deck format<select id="game"><option value="constructed">Constructed, 7 damage</option><option value="limited">Limited, 6 damage</option></select></label>
 <label class="t" for="ties">Break ties by<select id="ties"><option value="official">Win rate, then damage</option><option value="random">Random (store event)</option></select></label></details></div>
 <label class="chk" id="thirdl"><input type="checkbox" id="third">Play for third place</label>
@@ -158,11 +162,13 @@ td button{background:none;border:0;min-height:44px;padding:0 2px;color:var(--gs)
 </details></aside>
 <section id="right" aria-label="Bracket">
 <div id="bar"><div id="next"></div><button class="btn edit" id="edb" aria-pressed="false">Edit pairings</button><div class="zoom" role="group" aria-label="Zoom"><button class="btn" id="zo" aria-label="Zoom out">−</button><button class="btn" id="zi" aria-label="Zoom in">+</button><button class="btn" id="zf">Fit</button></div></div>
+<div id="clockbar" role="group" aria-label="Round clock" hidden><time id="clk"></time><button class="btn go edit" data-c="toggle" id="clkb"></button><button class="btn edit" data-c="-1" aria-label="Take off a minute">−1 min</button><button class="btn edit" data-c="1" aria-label="Add a minute">+1 min</button><button class="btn edit" data-c="reset">Reset</button><label class="edit" id="minl" for="mins"><input id="mins" type="text" inputmode="numeric" maxlength="3" autocomplete="off"> minutes</label><button class="btn" id="pop">Pop out clock</button></div>
 <p id="edn" role="status" hidden></p>
 <div id="swiss" hidden></div>
 <div id="scroll" tabindex="-1"><div id="sizer"><div id="board"></div></div></div>
 </section></main>
 <dialog id="poster" aria-labelledby="ptitle"><div class="ph"><h2 id="ptitle">Visual bracket</h2><button class="btn" id="pzoom">Zoom in</button><button class="btn" id="psave" hidden>Save image</button><button class="btn go edit" id="pstart">Start this bracket</button><button class="btn" id="pclose">Close</button></div><p id="pnote"></p><div id="pwrap"><img id="pimg" alt=""></div></dialog>
+<dialog id="big" aria-label="Round clock"></dialog>
 <div id="toast" role="status" hidden><span></span><button class="btn" hidden>Undo</button></div>
 <script>
 /*ENGINE*/
@@ -255,7 +261,7 @@ function normSwiss(d,n){
   return{rounds:(Array.isArray(d.rounds)?d.rounds:[]).map(r=>({m:(r?.m||[]).filter(q=>q&&ok(q.a)&&(q.b==null||ok(q.b))).map(q=>({a:q.a,b:q.b??null,w:[0,1,2].includes(q.w)?q.w:null,s:(Array.isArray(q.s)?q.s:['','']).map(x=>String(x).slice(0,2))}))})),
     total:+d.total||0,cut:[0,4,8,16,32].includes(d.cut)?d.cut:8,cutfmt:d.cutfmt==='double'?'double':'single',game:d.game==='limited'?'limited':'constructed',bo:d.bo===3?3:1,ties:d.ties==='random'?'random':'official',
     seeds:Array.isArray(d.seeds)&&d.seeds.length>1&&d.seeds.every(ok)?[...d.seeds]:null,
-    drops:Object.fromEntries(Object.keys(d.drops||{}).filter(k=>ok(+k)&&d.drops[k]).map(k=>[k,1])),clock:+d.clock||0}}
+    drops:Object.fromEntries(Object.keys(d.drops||{}).filter(k=>ok(+k)&&d.drops[k]).map(k=>[k,1])),clock:+d.clock||0,left:+d.left||0,mins:Math.min(600,Math.max(0,Math.round(+d.mins)||0))}}
 function standings(d,upto=d.rounds.length){
   const P=d.names.map((_,i)=>({i,pts:0,w:0,l:0,played:0,won:0,dmg:0,opp:[],bye:0,lot:1e6+i}));let lot=0;
   d.rounds.slice(0,upto).forEach((r,ri)=>r.m.forEach(q=>{
@@ -299,7 +305,7 @@ const cutSeeds=d=>standings(d).filter(p=>!d.drops[p.i]).slice(0,effCut(d)).map(p
 <script>{
 const $=i=>document.getElementById(i),KEY='brackets-v1',esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const rid=()=>'t'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
-const blank=()=>({name:'',names:[],fmt:'swiss',third:false,results:{},rounds:[],total:0,cut:8,cutfmt:'single',game:'constructed',bo:1,ties:'official',seeds:null,drops:{},clock:0,made:Date.now()});
+const blank=()=>({name:'',names:[],fmt:'swiss',third:false,results:{},rounds:[],total:0,cut:8,cutfmt:'single',game:'constructed',bo:1,ties:'official',seeds:null,drops:{},clock:0,left:0,mins:0,made:Date.now()});
 // store: id -> {d:document, base:last server revision seen, dirty}
 let store={},cur,hist={},pending=null,ro=false,db=null,zoom=1,B,LAY,S,sig='',dl=null,saveMsg='',synced=false;
 const D=()=>store[cur].d,empty=d=>!d.name&&!d.names.length;
@@ -317,7 +323,7 @@ function boot(hot){
   if(!cur){cur=rid();store[cur]={d:blank(),base:null,dirty:false}}
   if(matchMedia('(max-width:899px)').matches&&(Object.keys(D().results).length||D().rounds.length))$('setup').open=false;
   window.claude?.hot?.snapshot?.(()=>({store,cur}));
-  open(cur,h&&!store[h]);connect()}
+  openEvent(cur,h&&!store[h]);connect()}
 
 /* ---------- saving ---------- */
 function save(){const it=store[cur];it.dirty=true;local();clearTimeout(save.t);if(db){saveMsg='Saving…';status()}save.t=setTimeout(flush,500)}
@@ -375,7 +381,7 @@ function act(kind,fn){
   const now=Date.now(),t=h.at(-1);
   if(t&&kind&&t.kind===kind&&now-t.at<2500)t.at=now;else h.push({kind,at:now,d:prev});
   if(h.length>80)h.shift();save();render()}
-function undo(){sel=null;const h=hist[cur]?.pop();if(!h||ro)return;store[cur].d=JSON.parse(h.d);pending=null;hide();save();render(true)}
+function undo(){sel=null;const h=hist[cur]?.pop();if(!h||ro)return;{const{clock,left,mins}=D();store[cur].d={...JSON.parse(h.d),clock,left,mins}}pending=null;hide();save();render(true)}
 function settle(d){const k=bk(d),r=prune(build(k.names.length,k.fmt,k.third),d.results);d.results=r.out;return r.gone}
 function setResult(id,w,s){
   let lost=0;
@@ -400,7 +406,7 @@ function namesIn(){
   if(n&&(list.length!==d.names.length||moved)&&!late){pending=list;render();return}
   pending=null;act('names',d=>{d.names=list});if(over)toast(`Only the first ${MAX} names are used`)}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function open(id,wait){cur=id;view=null;edit=false;sel=null;pending=null;hide();if(!wait&&!empty(D()))try{history.replaceState(null,'','#'+id)}catch{}local();render(true);$('scroll').scrollTo(0,0)}
+function openEvent(id,wait){cur=id;view=null;edit=false;sel=null;pending=null;hide();if(!wait&&!empty(D()))try{history.replaceState(null,'','#'+id)}catch{}local();render(true);$('scroll').scrollTo(0,0)}
 
 /* ---------- drawing ---------- */
 const ghost=()=>D().names.length<2||(isSw(D())&&!D().seeds);
@@ -443,12 +449,11 @@ function drawSwiss(rd,K){
   $('swiss').hidden=isCut;$('scroll').hidden=document.querySelector('.zoom').hidden=!isCut;if(isCut)return;
   const r=d.rounds[view],last=view===R-1,left=r?r.m.filter(q=>!done(q)).length:0,all=R&&d.rounds.every(x=>x.m.every(done)),st=standings(d),live=n-Object.keys(d.drops).length;
   const off=d.ties!=='random',met=(a,b)=>d.rounds.findIndex((x,i)=>i<view&&x.m.some(q=>q.b!=null&&(q.a===a&&q.b===b||q.a===b&&q.b===a)))+1,seat=(t,j,label)=>`<div class="s"><button data-seat="${t}-${j}"><span>${label}</span></button></div>`,k=[cur,view,R,off,edit,edit&&waiting.join(','),edit&&d.names.join('|'),r?r.m.map(q=>q.a+'-'+q.b):''].join();
-  if(k!==swSig){swSig=k;$('swiss').innerHTML=`<div class="sh"><h2></h2><div id="clock"></div><div id="cta"></div></div><p class="sub"></p><div class="cols"><div class="pairs">${r&&edit?r.m.map((q,i)=>`<div class="pm" role="group" aria-label="Table ${i+1}"><div class="pt"><span>${q.b==null?'Bye':'Table '+(i+1)}</span>${q.b!=null&&met(q.a,q.b)?`<b class="re">Met in round ${met(q.a,q.b)}</b>`:''}</div><div class="card">${seat(i,0,esc(d.names[q.a]))}${seat(i,1,q.b==null?'<em>Open seat</em>':esc(d.names[q.b]))}</div></div>`).join('')+`<div class="pm" role="group" aria-label="New table"><div class="pt"><span>New table</span></div><div class="card">${seat(r.m.length,0,'<em>Open seat</em>')}${seat(r.m.length,1,'<em>Open seat</em>')}</div></div>`+(waiting.length?`<div class="wait"><h3>Not in this round</h3><div class="row">${waiting.map(i=>`<button class="btn" data-seat="p${i}">${esc(d.names[i])}</button>`).join('')}</div></div>`:''):r?r.m.map((q,i)=>`<div class="pm" role="group" aria-label="Table ${i+1}"><div class="pt"><span>${q.b==null?'Bye':'Table '+(i+1)}${q.b!=null&&met(q.a,q.b)?', rematch':''}</span>${q.b==null?'':`<button class="edit" data-x="${i}">Both lose</button>`}</div><div class="card">${(q.b==null?[0]:[0,1]).map(j=>`<div class="s"><button data-i="${i}" data-k="${j}"><i></i><span></span></button>${q.b==null?'<em>3 points</em>':`<input id="d-${view}-${i}-${j}" data-i="${i}" data-k="${j}" inputmode="numeric" maxlength="2"${off?'':' hidden'} autocomplete="off" placeholder="–">`}</div>`).join('')}</div></div>`).join(''):`<div class="empty">${GEM}<p>${n<2?'Paste your players to begin.':rr?'Everyone plays everyone once.':'Round 1 is paired at random. After that, players meet others on the same score, with no rematches where possible.'}</p></div>`}</div><div id="stand"></div></div>`}
+  if(k!==swSig){swSig=k;$('swiss').innerHTML=`<div class="sh"><h2></h2><div id="cta"></div></div><p class="sub"></p><div class="cols"><div class="pairs">${r&&edit?r.m.map((q,i)=>`<div class="pm" role="group" aria-label="Table ${i+1}"><div class="pt"><span>${q.b==null?'Bye':'Table '+(i+1)}</span>${q.b!=null&&met(q.a,q.b)?`<b class="re">Met in round ${met(q.a,q.b)}</b>`:''}</div><div class="card">${seat(i,0,esc(d.names[q.a]))}${seat(i,1,q.b==null?'<em>Open seat</em>':esc(d.names[q.b]))}</div></div>`).join('')+`<div class="pm" role="group" aria-label="New table"><div class="pt"><span>New table</span></div><div class="card">${seat(r.m.length,0,'<em>Open seat</em>')}${seat(r.m.length,1,'<em>Open seat</em>')}</div></div>`+(waiting.length?`<div class="wait"><h3>Not in this round</h3><div class="row">${waiting.map(i=>`<button class="btn" data-seat="p${i}">${esc(d.names[i])}</button>`).join('')}</div></div>`:''):r?r.m.map((q,i)=>`<div class="pm" role="group" aria-label="Table ${i+1}"><div class="pt"><span>${q.b==null?'Bye':'Table '+(i+1)}${q.b!=null&&met(q.a,q.b)?', rematch':''}</span>${q.b==null?'':`<button class="edit" data-x="${i}">Both lose</button>`}</div><div class="card">${(q.b==null?[0]:[0,1]).map(j=>`<div class="s"><button data-i="${i}" data-k="${j}"><i></i><span></span></button>${q.b==null?'<em>3 points</em>':`<input id="d-${view}-${i}-${j}" data-i="${i}" data-k="${j}" inputmode="numeric" maxlength="2"${off?'':' hidden'} autocomplete="off" placeholder="–">`}</div>`).join('')}</div></div>`).join(''):`<div class="empty">${GEM}<p>${n<2?'Paste your players to begin.':rr?'Everyone plays everyone once.':'Round 1 is paired at random. After that, players meet others on the same score, with no rematches where possible.'}</p></div>`}</div><div id="stand"></div></div>`}
   const root=$('swiss');root.querySelector('h2').textContent=r?`Round ${view+1} of ${T}`:n>1?`${T} ${rr?'round-robin':'Swiss'} round${T>1?'s':''}${cut?`, then top ${cut}`:''}`:rr?'Round robin':'Swiss rounds';
   root.querySelector('.sub').textContent=!r?'':left?`${left} match${left>1?'es':''} still playing. Tap the winner${off?', and enter damage dealt for tiebreaks':''}.`:'All results are in.';
   const champ=all&&R>=T&&!cut?d.names[st[0].i]:null;
   $('cta').innerHTML=ro||n<2||edit?'':d.seeds?'':!r?`<button class="btn go" id="pair">Pair round 1</button>`:!last?'':!all?(!rr&&r.m.every(q=>q.b==null||q.w==null)?`<button class="btn" id="repair">Pair again</button>`:''):champ?`<b class="wins">${esc(champ)} wins</b>`:R<T?(live>1?`<button class="btn go" id="pair">Pair round ${R+1}</button>`:''):live>=2?`<button class="btn go" id="docut">Start the top ${Math.min(cut,live)}</button>`:'';
-  $('clock').innerHTML=r&&last&&left&&!edit?`<time id="clk"></time>${ro?'':`<button class="btn" id="clkb">${d.clock?'Reset clock':'Start '+(d.bo===3?70:30)+':00'}</button>`}`:'';tick();
   if(edit)root.querySelectorAll('[data-seat]').forEach(b=>{const on=sel&&seatKey(sel)===b.dataset.seat;b.setAttribute('aria-pressed',!!on);b.closest('.s')?.classList.toggle('w',!!on)});
   else if(r)root.querySelectorAll('.pm').forEach((el,i)=>{const q=r.m[i],x=el.querySelector('[data-x]');el.classList.toggle('ready',!done(q));
     if(x){x.setAttribute('aria-pressed',q.w===2);x.disabled=ro}
@@ -458,8 +463,56 @@ function drawSwiss(rd,K){
   const f=document.activeElement?.id;
   $('stand').innerHTML=n<2?'':`<h3>Standings</h3><table><thead><tr><th></th><th class="nm">Player</th><th>Points</th>${off?'<th>Opp. win</th><th>Damage</th>':''}<th class="edit"></th></tr></thead><tbody>${st.map((p,j)=>`<tr class="${d.drops[p.i]?'out':cut&&!d.seeds&&j-st.slice(0,j).filter(z=>d.drops[z.i]).length<cut||d.seeds?.includes(p.i)?'in':''}"><td>${j+1}</td><td class="nm">${esc(d.names[p.i])}</td><td>${p.pts}</td>${off?`<td>${pct(p.omw)}</td><td>${p.dmg}</td>`:''}<td class="edit"><button id="dr-${p.i}" data-drop="${p.i}">${d.drops[p.i]?'Return':'Drop'}</button></td></tr>`).join('')}</tbody></table>${cut?`<p class="sub">Marked players ${d.seeds?'made':'are in'} the top ${cut}.</p>`:''}<p class="sub">${off?'Ties go to opponents’ average win rate, then total damage dealt, then the round 1 order.':rr?'Ties are settled by the round 1 order.':'Ties are settled at random, by the round 1 draw.'}</p>`;
   if(f?.startsWith('dr-'))$(f)?.focus()}
-function tick(){const c=$('clk');if(!c)return;const e=D().clock;if(!e){c.textContent='';c.className='';return}const s=Math.ceil((e-Date.now())/1000);c.className=s<=0?'up':'';c.textContent=s<=0?'Time. Finish this turn, then play 3 more':String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
-setInterval(tick,500);
+/* ---------- round clock ---------- */
+// d.clock: when a running clock ends. d.left: time left on a paused one. Neither: not started. d.mins: chosen length, 0 for the rulebook's.
+const span=d=>(d.mins||(d.bo===3&&!d.seeds&&isSw(d)?70:30))*6e4;
+function clockNow(){const d=D(),sw=isSw(d),R=d.rounds.length,q=sw&&!d.seeds?d.rounds[R-1]:null,open=q?q.m.filter(x=>!done(x)).length:B.ms.filter(m=>S.v[m.id].ready).length;
+  return{on:sw&&!d.seeds?R>0:!ghost(),mode:d.clock?'run':d.left?'hold':'idle',end:d.clock,left:d.left||span(d),ro,name:d.name||'Tournament',
+    what:q?`Round ${R} of ${Math.max(total(d),R)}`:d.seeds?'Top '+d.seeds.length:'Bracket',open:open?`${open} match${open>1?'es':''} still playing`:'All results are in'}}
+// Clock edits stay out of Undo, so undoing a result never moves the clock.
+function setClock(c){if(ro)return;const d=D(),s=clockNow(),now=Date.now();
+  if(c==='toggle'){if(s.mode==='run'){if(d.clock<=now)d.clock=d.left=0;else{d.left=d.clock-now;d.clock=0}}else{d.clock=now+s.left;d.left=0}}
+  else if(c==='reset')d.clock=d.left=0;
+  else{const m=c*6e4;if(s.mode==='run')d.clock=Math.max(now,Math.max(d.clock,m>0?now:0)+m);else if(s.mode==='hold')d.left=Math.max(1000,d.left+m);else d.mins=Math.max(1,Math.min(600,Math.round(span(d)/6e4)+c))}
+  beep(true);save();render()}
+window.fftcgClock=c=>{if(c)setClock(c);return clockNow()};
+// Also runs inside the pop-out window, so it uses nothing from outside itself.
+function paintClock(doc,s){const $=i=>doc.getElementById(i),t=s.mode==='run'?s.end-Date.now():s.left,n=Math.max(0,Math.ceil(t/1000)),up=s.mode==='run'&&t<=0,o=Math.floor(-t/1000),f=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+  $('ct').textContent=up?'TIME':f(n);$('cn').textContent=s.name;$('cw').textContent=s.what;
+  $('cm').textContent=up?'Finish this turn, then play 3 more. Over by '+f(Math.max(0,o)):s.mode==='hold'?'Paused':s.open;
+  $('cg').textContent=up?'Stop':s.mode==='run'?'Pause':s.mode==='hold'?'Resume':'Start';$('cbtn').hidden=s.ro;
+  $('cbox').className=up?'up':s.mode==='run'&&t<3e5?'low':''}
+const FACE=`<style>#cbox{position:fixed;inset:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1vh;padding:max(16px,3vh) 16px;background:#141c6b;color:#fff;text-align:center;font:500 18px/1.3 Barlow,system-ui,sans-serif;overflow:auto}
+#cbox.low{background:#ffd84a;color:#12174a}#cbox.up{background:#c01449}#cn{font:400 clamp(18px,4vmin,44px)/1.2 Marcellus,Georgia,serif;overflow-wrap:anywhere}#cw{font-size:clamp(20px,5vmin,56px);font-weight:600}
+#ct{font:600 min(33vw,52vh)/.95 Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums}#cm{font-size:clamp(17px,4vmin,44px);min-height:1.3em}
+#cbtn,#cx{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}#cbox [hidden]{display:none}#cbox button{font:600 17px Barlow,system-ui,sans-serif;min-height:48px;min-width:72px;padding:0 16px;border:2px solid currentColor;border-radius:9px;background:transparent;color:inherit;cursor:pointer}#cbox button:focus-visible{outline:3px solid #39b8ea;outline-offset:2px}#cg{min-width:120px!important}</style>
+<div id="cbox"><div><div id="cn"></div><div id="cw"></div></div><time id="ct"></time><div id="cm"></div><div><div id="cbtn"><button data-c="-1">−1 min</button><button data-c="toggle" id="cg"></button><button data-c="1">+1 min</button><button data-c="reset">Reset</button></div><div id="cx" style="margin-top:10px"><button data-x="full">Full screen</button><button data-x="close">Close</button></div></div></div>`;
+let popup=null,lock=null;
+const stay=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch{}};
+function bigClock(){const b=$('big');b.innerHTML=FACE;b.querySelector('[data-x=full]').hidden=!document.fullscreenEnabled;if(!b.open)b.showModal();stay();tick()}
+function popClock(){
+  // Phones have no separate windows, so they get the full-screen clock. So does any page that isn't allowed to open one.
+  if(matchMedia('(pointer:coarse)').matches)return bigClock();
+  if(popup&&!popup.closed){popup.focus();return}
+  try{popup=window.open('','fftcgclock','popup,width=720,height=460');const p=popup.document;
+    p.open();p.write(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Round clock</title></head><body>${FACE}<script>${paintClock};let s=${JSON.stringify(clockNow()).replace(/</g,'\\u003c')};
+const ask=c=>{try{const n=opener.fftcgClock(c);if(n)s=n}catch(e){}paintClock(document,s)};ask();setInterval(ask,250);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c)ask(b.dataset.c);else if(b.dataset.x==='close')close();else if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})});
+const w=()=>navigator.wakeLock?.request('screen').catch(()=>{});w();document.addEventListener('visibilitychange',()=>document.hidden||w());<\/script>`);p.close();
+    for(const f of document.fonts)try{p.fonts.add(f)}catch{}
+    const css=[...document.querySelectorAll('style')].map(x=>x.textContent).find(x=>x.includes('@font-face'));if(css){const e=p.createElement('style');e.textContent=css;p.head.append(e)}
+    popup.focus()}catch{try{popup?.close()}catch{}popup=null;bigClock()}}
+// Three beeps when time runs out, booked ahead so a background tab can't make them late.
+let au=null,booked=[],bookedFor=0;
+function beep(tap){try{if(tap)au??=new(window.AudioContext||window.webkitAudioContext)();if(!au)return;if(au.state==='suspended')au.resume();
+  const e=D().clock;if(e===bookedFor)return;booked.forEach(o=>{try{o.stop()}catch{}});booked=[];bookedFor=e;const w=(e-Date.now())/1000;if(!e||w<=0)return;
+  for(let i=0;i<3;i++){const o=au.createOscillator(),g=au.createGain(),t=au.currentTime+w+i*.5;o.frequency.value=880;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.38);o.connect(g).connect(au.destination);o.start(t);o.stop(t+.4);booked.push(o)}}catch{}}
+function tick(){if(!B)return;const s=clockNow(),t=s.mode==='run'?s.end-Date.now():s.left,up=s.mode==='run'&&t<=0,n=Math.max(0,Math.ceil(t/1000)),c=$('clk');
+  $('clockbar').hidden=!s.on;if($('big').open)paintClock(document,s);if(!s.on)return;
+  c.className=up?'up':s.mode==='run'&&t<3e5?'low':'';c.textContent=up?'Time. Finish this turn, then play 3 more':String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+  $('clkb').textContent=up?'Stop':s.mode==='run'?'Pause':s.mode==='hold'?'Resume':'Start';
+  document.querySelector('#clockbar [data-c=reset]').hidden=s.mode==='idle'||up;$('minl').hidden=s.mode!=='idle';if(document.activeElement!==$('mins'))$('mins').value=Math.round(span(D())/6e4);beep()}
+setInterval(tick,250);
 const later=()=>{const d=D();if(d.seeds)toast('Standings updated. The top cut keeps its seeds unless you go back to the rounds.');else if(view<d.rounds.length-1)toast('Standings updated. Later pairings stay as they were.')};
 function swPick(i,k){act('',d=>{const q=d.rounds[view].m[i];if(q.w===k){q.w=null;q.s=['','']}else if(k===2){q.w=2;if(d.bo!==3)q.s=q.s.map(x=>+x>=cap(d)?'':x)}else{q.w=k;if(d.bo!==3){q.s[k]||=String(cap(d));if(+q.s[1-k]>=cap(d))q.s[1-k]=''}}});later()}
 function swScore(i,k,v){const m=v.match(/\d+/);act('',d=>{const q=d.rounds[view].m[i];q.s[k]=m?String(Math.min(most(d),+m[0])):'';if(d.bo===3||q.w===2)return;const C=cap(d);if(+q.s[k]>=C){q.w=k;if(+q.s[1-k]>=C)q.s[1-k]=''}else if(q.w==null&&+q.s[1-k]>=C)q.w=1-k});later()}
@@ -517,7 +570,7 @@ function render(force){
   document.body.classList.toggle('ro',ro);
   const rd=g?[]:B.ms.filter(m=>S.v[m.id].ready);
   $('next').innerHTML=g?`<b>${ro?'No players yet.':'Add two or more names to start.'}</b>`:rd.length?`<b>Ready to play</b>`+rd.slice(0,4).map(m=>`<button class="btn" data-go="${m.id}">${S.v[m.id].p.map(p=>esc(K.names[p])).join(' v ')}</button>`).join('')+(rd.length>4?`<b>and ${rd.length-4} more</b>`:''):S.champ!=null?`<b>All done. ${esc(K.names[S.champ])} won.</b>`:'';
-  drawSwiss(rd,K);drawEdit();$('board').classList.toggle('ed',edit);menu();status()}
+  drawSwiss(rd,K);drawEdit();tick();$('board').classList.toggle('ed',edit);menu();status()}
 function menu(){const ids=Object.keys(store).sort((a,b)=>store[b].d.made-store[a].d.made);
   $('pick').innerHTML=ids.map(i=>`<option value="${esc(i)}"${i===cur?' selected':''}>${esc(store[i].d.name||'Untitled'+(store[i].d.names.length?` (${store[i].d.names.length})`:''))}</option>`).join('');$('pick').hidden=ids.length<2}
 function status(){$('status').textContent=saveMsg}
@@ -597,15 +650,21 @@ $('swiss').addEventListener('click',e=>{const t=e.target.closest('button');if(!t
   if(edit&&s.drop==null)return;
   if(s.drop!=null)act('',d=>{if(d.drops[s.drop])delete d.drops[s.drop];else d.drops[s.drop]=1});
   else if(s.x!=null)swPick(+s.x,2);else if(s.i!=null)swPick(+s.i,+s.k);
-  else if(t.id==='pair'||t.id==='repair'){pending=null;act('',d=>{if(t.id==='repair')d.rounds.pop();const r=pairNext(d);if(r){d.rounds.push(r);d.clock=0}});view=null;if(matchMedia('(max-width:899px)').matches)$('setup').open=false;render();$('swiss').scrollTo(0,0)}
-  else if(t.id==='docut'){act('',d=>{d.seeds=cutSeeds(d);d.results={};d.clock=0});view=null;render();$('scroll').scrollTo(0,0)}
-  else if(t.id==='clkb')act('',d=>{d.clock=d.clock?0:Date.now()+(d.bo===3?70:30)*6e4})});
+  else if(t.id==='pair'||t.id==='repair'){pending=null;act('',d=>{if(t.id==='repair')d.rounds.pop();const r=pairNext(d);if(r){d.rounds.push(r);d.clock=d.left=0}});view=null;if(matchMedia('(max-width:899px)').matches)$('setup').open=false;render();$('swiss').scrollTo(0,0)}
+  else if(t.id==='docut'){act('',d=>{d.seeds=cutSeeds(d);d.results={};d.clock=d.left=0});view=null;render();$('scroll').scrollTo(0,0)}});
 $('swiss').addEventListener('change',e=>{const i=e.target;if(i.dataset.i!=null){i.dataset.done=1;swScore(+i.dataset.i,+i.dataset.k,i.value)}});
 $('swiss').addEventListener('focusin',e=>{if(e.target.matches('input'))e.target.select()});
 $('swiss').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){const a=[...$('swiss').querySelectorAll('input')],n=a[a.indexOf(e.target)+1];n?n.focus():e.target.blur()}});
 $('game').onchange=e=>act('',d=>{d.game=e.target.value});
 $('bo').onchange=e=>act('',d=>{d.bo=+e.target.value});
 $('ties').onchange=e=>act('',d=>{d.ties=e.target.value});
+$('clockbar').addEventListener('click',e=>{const c=e.target.dataset.c;if(c)setClock(c)});
+$('mins').onchange=e=>{const n=parseInt(e.target.value,10);if(n>0&&!ro){D().mins=Math.min(600,n);save()}e.target.blur();render()};
+$('mins').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('pop').onclick=popClock;
+$('big').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c)setClock(b.dataset.c);else if(b.dataset.x==='close')$('big').close();else if(document.fullscreenElement)document.exitFullscreen();else $('big').requestFullscreen().catch(()=>{})});
+$('big').addEventListener('close',()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});lock?.release?.().catch(()=>{});lock=null});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('big').open)stay()});
 $('edb').onclick=()=>{edit=!edit;sel=null;render();if(edit)$('edn').scrollIntoView({block:'nearest'})};
 $('rounds').onchange=e=>act('',d=>{d.total=+e.target.value});
 $('cut').onchange=e=>act('',d=>{d.cut=+e.target.value});
@@ -625,7 +684,7 @@ $('redraw').onclick=()=>{const l=pending;pending=null;act('',d=>{d.names=l;wipe(
 $('keep').onclick=()=>{pending=null;render(true)};
 $('shuffle').onclick=()=>{const l=shuffle(pending||D().names);if(Object.keys(D().results).length||D().rounds.length){pending=l;$('names').value=l.join('\n');render()}else{act('',d=>{d.names=l});render(true)}};
 $('fill').onclick=e=>{const n=+e.target.dataset.n;if(n){act('',d=>{d.names=Array.from({length:n},(_,i)=>'Player '+(i+1))});render(true)}};
-const wipe=d=>{edit=false;d.results={};d.rounds=[];d.seeds=null;d.drops={};d.clock=0};
+const wipe=d=>{edit=false;d.results={};d.rounds=[];d.seeds=null;d.drops={};d.clock=d.left=0};
 const reshape=fn=>{let lost=0;act('',d=>{fn(d);lost=settle(d)});if(lost)toast(`${lost} result${lost>1?'s':''} didn’t fit the new format`,undo)};
 $('fs').onchange=$('fd').onchange=$('fw').onchange=$('fr').onchange=e=>{const to=e.target.value,d=D();
   if(isSw({fmt:to})||isSw(d)){const had=d.rounds.length+Object.keys(d.results).length;pending=null;act('',d=>{wipe(d);d.fmt=to});view=null;render(true);if(had)toast('Results cleared for the new format',undo)}
@@ -633,22 +692,22 @@ $('fs').onchange=$('fd').onchange=$('fw').onchange=$('fr').onchange=e=>{const to
 $('third').onchange=e=>reshape(d=>{d.third=e.target.checked});
 $('clear').onclick=()=>{act('',wipe);view=null;render();toast('Results cleared',undo)};
 $('undo').onclick=undo;
-$('new').onclick=()=>{const e=Object.keys(store).find(i=>empty(store[i].d)&&!store[i].base),id=e||rid();store[id]||={d:{...blank(),fmt:D().fmt},base:null,dirty:false};$('setup').open=true;open(id);$('name').focus()};
-$('pick').onchange=e=>open(e.target.value);
+$('new').onclick=()=>{const e=Object.keys(store).find(i=>empty(store[i].d)&&!store[i].base),id=e||rid();store[id]||={d:{...blank(),fmt:D().fmt},base:null,dirty:false};$('setup').open=true;openEvent(id);$('name').focus()};
+$('pick').onchange=e=>openEvent(e.target.value);
 $('del').onclick=()=>{const id=cur,it=store[id];delete store[id];gone[id]=1;
   const dead=db&&it.base?db.doc('tournaments/'+id).delete().catch(()=>{toast('Couldn’t delete it online. Try again.');delete gone[id];store[id]=it;render(true)}):null;
-  const n=Object.keys(store).sort((a,b)=>store[b].d.made-store[a].d.made)[0]||rid();store[n]||={d:blank(),base:null,dirty:false};open(n);
-  toast('Tournament deleted',async()=>{await dead;delete gone[id];store[id]={d:it.d,base:null,dirty:true};open(id);save()})};
+  const n=Object.keys(store).sort((a,b)=>store[b].d.made-store[a].d.made)[0]||rid();store[n]||={d:blank(),base:null,dirty:false};openEvent(n);
+  toast('Tournament deleted',async()=>{await dead;delete gone[id];store[id]={d:it.d,base:null,dirty:true};openEvent(id);save()})};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(asText());toast('Bracket copied as text')}catch{toast('Your browser blocked copying')}};
 $('png').onclick=async()=>{try{const data=await png();await dl.save({filename:fileName(),data})}catch(e){toast('The image wasn’t saved')}};
 $('vis').onclick=()=>showPoster().catch(()=>toast('The bracket couldn’t be drawn'));
 $('pclose').onclick=()=>$('poster').close();
 $('pzoom').onclick=()=>zoomPic(!$('pwrap').classList.contains('big'));
 $('psave').onclick=async()=>{try{await dl.save({filename:fileName(),data:pic.b})}catch{$('pnote').textContent='The image wasn’t saved.'}};
-$('pstart').onclick=()=>{const l=pic.seeds;$('poster').close();edit=false;act('',d=>{d.seeds=l;d.results={};d.clock=0});view=null;render();$('scroll').scrollTo(0,0);toast('Bracket started. Tap a name to send it through.',undo)};
+$('pstart').onclick=()=>{const l=pic.seeds;$('poster').close();edit=false;act('',d=>{d.seeds=l;d.results={};d.clock=d.left=0});view=null;render();$('scroll').scrollTo(0,0);toast('Bracket started. Tap a name to send it through.',undo)};
 $('zo').onclick=()=>setZoom(zoom/1.2);$('zi').onclick=()=>setZoom(zoom*1.2);
 $('zf').onclick=()=>{setZoom(Math.min(1,$('scroll').clientWidth/LAY.w));$('scroll').scrollTo(0,0)};
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.matches('input,textarea')){e.preventDefault();undo()}});
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(store[h]&&h!==cur)open(h)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(store[h]&&h!==cur)openEvent(h)});
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})).catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script></body></html>
